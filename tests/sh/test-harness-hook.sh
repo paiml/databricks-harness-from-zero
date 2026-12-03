@@ -17,6 +17,8 @@ expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle destroy -t dev"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle validate -t dev"}}' 0
 expect '{"tool_name":"Sql","tool_input":{"query":"SELECT 1"}}' 0
+expect '{"tool_name":"Write","tool_input":{"file_path":"docs/notes.md","content":"Never type DROP TABLE by hand."}}' 0
+expect '{"tool_name":"Edit","tool_input":{"file_path":"docs/notes.md","old_string":"x","new_string":"DELETE FROM is refused by the guard"}}' 0
 expect 'DROP TABLE sales.orders' 2
 [ "$fail" -eq 0 ] || exit 1
 echo "hook OK: $n of $n cases exit as expected"
