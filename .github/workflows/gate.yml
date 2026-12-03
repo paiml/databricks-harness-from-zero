@@ -1,0 +1,35 @@
+# The merge gate. Branch protection requires the status named `gate`.
+# It runs `make gate`: R parse check, lint, every test (hook, lab and report suites included),
+# the contract receipt (pv validate), and 100 percent covr line coverage.
+name: gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      # covr pulls curl and openssl, which build from source and need the system headers.
+      - name: system libraries for covr's dependencies
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev
+      # install.packages only warns on failure, so the step checks covr loads and fails if not.
+      - name: covr into the user library (scripts/coverage.R reads ~/R/library)
+        run: |
+          mkdir -p "$HOME/R/library"
+          Rscript -e 'lib <- file.path(Sys.getenv("HOME"), "R", "library"); .libPaths(c(lib, .libPaths())); install.packages("covr", lib = lib, repos = "https://cloud.r-project.org"); if (!requireNamespace("covr", quietly = TRUE)) quit(status = 1)'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: install pv (exact version)
+        run: cargo install --locked aprender-contracts-cli --version 0.75.4
+      - name: jq is present (the hook and report tests need it)
+        run: jq --version
+      - name: make gate
+        run: make gate

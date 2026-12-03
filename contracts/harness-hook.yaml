@@ -1,0 +1,50 @@
+metadata:
+  version: 1.0.0
+  kind: pattern
+  created: '2026-12-03'
+  author: PAIML Engineering
+  description: PreToolUse guard - refuses destructive and prod-facing tool calls, and fails closed on non-JSON input
+  references:
+  - .claude/hooks/pre_tool_use_guard.sh
+equations:
+  refuse:
+    formula: guard(call) = 2 when call matches a refused pattern or is not JSON, else 0
+    domain: call, one PreToolUse event as JSON on stdin
+    codomain: exit code in {0, 2}
+    invariants:
+    - a deploy to the prod target is refused in every target form
+    - a DROP or DELETE FROM statement is refused
+    - input that is not JSON is refused
+    lean_theorem: Theorems.HarnessHook.Refuse
+proof_obligations:
+- id: HOOK-INV-001
+  type: invariant
+  property: Prod deploy is refused in every target spelling
+  formal: bundle_deploy(call) and target(call) = prod implies guard(call) = 2
+  applies_to: refuse
+- id: HOOK-PRE-002
+  type: precondition
+  property: DROP and DELETE FROM statements are refused
+  formal: sql_write(call) implies guard(call) = 2
+  applies_to: refuse
+- id: HOOK-PRE-003
+  type: precondition
+  property: Non-JSON input is refused (fail closed)
+  formal: not json(input) implies guard(input) = 2
+  applies_to: refuse
+falsification_tests:
+- id: FALSIFY-HOOK-001
+  rule: Prod deploy refused for the target forms -t prod, --target prod, --target=prod, -t=prod, quoted -t 'prod' or -t "prod", quoted --target 'prod' or --target "prod", and glued -tprod
+  prediction: databricks bundle deploy exits 2 for each listed target form and exits 0 for -t dev
+  test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-001
+  if_fails: A prod deploy runs from a session
+- id: FALSIFY-HOOK-002
+  rule: DROP and DELETE FROM refused
+  prediction: a Bash command carrying DROP TABLE or DELETE FROM exits 2
+  test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-002
+  if_fails: Destructive SQL reaches the sandbox table
+- id: FALSIFY-HOOK-003
+  rule: Non-JSON input refused
+  prediction: a raw SQL string that is not JSON exits 2
+  test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-003
+  if_fails: The guard passes input it cannot read
