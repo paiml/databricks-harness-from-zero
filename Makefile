@@ -1,4 +1,4 @@
-.PHONY: gate fmt lint test contract
+.PHONY: gate fmt lint test contract dev-worktree dev-worktree-clean
 
 gate: fmt lint test contract
 
@@ -10,7 +10,21 @@ lint:
 	sh scripts/lint.sh
 
 test:
-	Rscript tests/run.R && sh tests/sh/test-permissions.sh
+	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh
 
 contract:
 	sh scripts/contract.sh
+
+# Run Claude Code in a throwaway git worktree. Bundle work goes to the dev target only.
+#   make dev-worktree NAME=try-it
+CLAUDE_BIN ?= claude
+NAME ?= scratch
+WT ?= ../databricks-claude-$(NAME)
+
+dev-worktree:
+	git worktree add -b claude/$(NAME) $(WT)
+	cd $(WT) && $(CLAUDE_BIN)
+
+dev-worktree-clean:
+	git worktree remove --force $(WT)
+	git branch -D claude/$(NAME)
