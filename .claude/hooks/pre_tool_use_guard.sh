@@ -25,5 +25,5 @@ printf '%s' "$sql" | grep -Eq 'DELETE[[:space:]]+FROM' && refuse RULE-SQL-DELETE
 printf '%s' "$sql" | grep -Eq '(^|[^A-Z_])(INSERT|UPDATE|MERGE|TRUNCATE|ALTER|GRANT|REVOKE)[[:space:]]' && refuse RULE-SQL-WRITE "write or grant statement"
 printf '%s' "$sql" | grep -Eq 'CREATE[[:space:]]+(TABLE|FUNCTION|SCHEMA|VIEW)' && refuse RULE-SQL-CREATE "CREATE statement"
 printf '%s' "$cmd" | grep -Eq 'DATABRICKS.*(DELETE|DESTROY)' && refuse RULE-CLI-DELETE "databricks delete or destroy"
-printf '%s' "$cmd" | grep -Eq 'BUNDLE[[:space:]]+DEPLOY.*(-T|--TARGET)([[:space:]]+|=)PROD([^A-Z_]|$)' && refuse RULE-PROD-DEPLOY "deploy to prod"
+printf '%s' "$cmd" | grep -Eq "BUNDLE[[:space:]]+DEPLOY.*(-T|--TARGET)([[:space:]]+|=)?[\"']?PROD([^A-Z_]|\$)" && refuse RULE-PROD-DEPLOY "deploy to prod"
 exit 0

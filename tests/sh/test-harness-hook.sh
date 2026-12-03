@@ -21,6 +21,11 @@ expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target prod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target=prod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t=prod"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t \"prod\""}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t '"'"'prod'"'"'"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target \"prod\""}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target='"'"'prod'"'"'"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -tprod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t dev"}}' 0
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle destroy -t dev"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle validate -t dev"}}' 0

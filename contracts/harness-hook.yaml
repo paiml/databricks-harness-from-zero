@@ -34,8 +34,8 @@ proof_obligations:
   applies_to: refuse
 falsification_tests:
 - id: FALSIFY-HOOK-001
-  rule: Prod deploy refused in every target form
-  prediction: databricks bundle deploy with -t prod, --target prod, --target=prod and -t=prod each exit 2
+  rule: Prod deploy refused for the target forms -t prod, --target prod, --target=prod, -t=prod, quoted -t 'prod' or -t "prod", quoted --target 'prod' or --target "prod", and glued -tprod
+  prediction: databricks bundle deploy exits 2 for each listed target form and exits 0 for -t dev
   test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-001
   if_fails: A prod deploy runs from a session
 - id: FALSIFY-HOOK-002
