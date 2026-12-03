@@ -1,0 +1,10 @@
+# Bundle declaration. The workspace host comes from the Databricks CLI profile, never from this file.
+bundle:
+  name: databricks_harness_from_zero
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
