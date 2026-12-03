@@ -12,5 +12,18 @@
       "Bash(databricks bundle deploy -t prod*)",
       "Bash(rm -rf*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh .claude/hooks/pre_tool_use_guard.sh"
+          }
+        ]
+      }
+    ]
   }
 }

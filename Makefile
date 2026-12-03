@@ -10,7 +10,7 @@ lint:
 	sh scripts/lint.sh
 
 test:
-	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh
+	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh
 
 contract:
 	sh scripts/contract.sh
