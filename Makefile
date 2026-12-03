@@ -20,7 +20,7 @@ lab-check:
 contract:
 	sh scripts/contract.sh
 
-# L07: covr line coverage over src/ must be 100 percent. covr lives in the user library.
+# L07: covr line coverage over src/ must be 100 percent. covr lives in the user library. VERIFY: covr behaviour assumed, not checked against the installed version.
 gate-coverage:
 	Rscript scripts/coverage.R
 

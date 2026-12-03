@@ -1,6 +1,7 @@
 #!/bin/sh
 # Contract step (L08): validate every contracts/*.yaml with pv, then check that every FALSIFY id
 # named in the contract has a label line "# FALSIFY-..." under tests/. A missing id fails validation.
+# VERIFY: pv validate exit status on an invalid contract is assumed; the gate exercises only a valid contract.
 set -eu
 found=0
 for c in contracts/*.yaml; do
