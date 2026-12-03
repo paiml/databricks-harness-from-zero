@@ -1,4 +1,4 @@
-.PHONY: gate fmt lint test contract gate-coverage dev-worktree dev-worktree-clean
+.PHONY: gate fmt lint test contract gate-coverage lab-check dev-worktree dev-worktree-clean
 
 gate: fmt lint test contract gate-coverage
 
@@ -10,7 +10,12 @@ lint:
 	sh scripts/lint.sh
 
 test:
-	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh && sh tests/sh/test-stop-hook.sh && sh tests/sh/test-coverage.sh && sh tests/sh/test-contract.sh && sh tests/sh/test-deploy-dev.sh && sh tests/sh/test-uc-reviewer.sh && sh tests/sh/test-report.sh
+	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh && sh tests/sh/test-stop-hook.sh && sh tests/sh/test-coverage.sh && sh tests/sh/test-contract.sh && sh tests/sh/test-deploy-dev.sh && sh tests/sh/test-uc-reviewer.sh && sh tests/sh/test-report.sh && sh tests/sh/test-lab.sh
+
+# L12: HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh must exit non-zero; the default must exit 0.
+HOOK ?= .claude/hooks/pre_tool_use_guard.sh
+lab-check:
+	sh scripts/lab_check.sh $(HOOK)
 
 contract:
 	sh scripts/contract.sh
