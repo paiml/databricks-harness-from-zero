@@ -15,10 +15,10 @@ if ! printf '%s' "$input" | jq -e . > /dev/null 2>&1; then
   log_refusal RULE-JSON "hook input is not JSON (fail closed)"
 fi
 subject=$(printf '%s' "$input" | jq -r 'if .tool_name == "Bash" then (.tool_input.command // "" | tostring) else ((.tool_input.query // .tool_input.sql // "") | tostring) end')
-# Command checks read the Bash command only. SQL checks read the Bash command or a SQL query field.
-# File content (Write, Edit) is never scanned, so a doc that mentions DROP is not refused.
+# Command checks read the Bash command only. SQL checks read the Bash command, or every string in any other tool input.
+# File content (Write, Edit, MultiEdit, NotebookEdit) is never scanned, so a doc that mentions DROP is not refused.
 cmd=$(printf '%s' "$input" | jq -r 'if .tool_name == "Bash" then (.tool_input.command // "" | tostring) else "" end' | tr 'a-z' 'A-Z')
-sql=$(printf '%s' "$input" | jq -r 'if .tool_name == "Bash" then (.tool_input.command // "" | tostring) else ((.tool_input.query // "" | tostring) + " " + (.tool_input.sql // "" | tostring)) end' | tr 'a-z' 'A-Z')
+sql=$(printf '%s' "$input" | jq -r 'if .tool_name == "Bash" then (.tool_input.command // "" | tostring) elif ((.tool_name // "") | test("^(Write|Edit|MultiEdit|NotebookEdit)$")) then "" else ([.tool_input | .. | strings] | join(" ")) end' | tr 'a-z' 'A-Z')
 refuse() { log_refusal "$1" "$2"; }
 printf '%s' "$sql" | grep -Eq '(^|[^A-Z_])DROP[[:space:]]' && refuse RULE-SQL-DROP "DROP statement"
 printf '%s' "$sql" | grep -Eq 'DELETE[[:space:]]+FROM' && refuse RULE-SQL-DELETE "DELETE FROM statement"

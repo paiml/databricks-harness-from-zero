@@ -12,11 +12,16 @@ expect() {
 # FALSIFY-HOOK-002
 expect '{"tool_name":"Bash","tool_input":{"command":"DROP TABLE sales.orders"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"DELETE FROM sales.orders"}}' 2
+expect '{"tool_name":"Sql","tool_input":{"statement":"DROP TABLE x"}}' 2
+expect '{"tool_name":"Sql","tool_input":{"statement":"DELETE FROM x"}}' 2
+expect '{"tool_name":"mcp__warehouse__run","tool_input":{"command":"DROP TABLE x"}}' 2
+expect '{"tool_name":"mcp__warehouse__run","tool_input":{"command":"DELETE FROM x"}}' 2
 # FALSIFY-HOOK-001
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t prod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target prod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target=prod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t=prod"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t dev"}}' 0
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle destroy -t dev"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle validate -t dev"}}' 0
 expect '{"tool_name":"Sql","tool_input":{"query":"SELECT 1"}}' 0
