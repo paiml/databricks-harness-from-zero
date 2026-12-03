@@ -13,5 +13,5 @@ printf '%s' "$text" | grep -Eq 'DELETE[[:space:]]+FROM' && refuse "DELETE FROM s
 printf '%s' "$text" | grep -Eq '(^|[^A-Z_])(INSERT|UPDATE|MERGE|TRUNCATE|ALTER|GRANT|REVOKE)[[:space:]]' && refuse "write or grant statement"
 printf '%s' "$text" | grep -Eq 'CREATE[[:space:]]+(TABLE|FUNCTION|SCHEMA|VIEW)' && refuse "CREATE statement"
 printf '%s' "$text" | grep -Eq 'DATABRICKS.*(DELETE|DESTROY)' && refuse "databricks delete or destroy"
-printf '%s' "$text" | grep -Eq 'BUNDLE[[:space:]]+DEPLOY.*-T[[:space:]]+PROD' && refuse "deploy to prod"
+printf '%s' "$text" | grep -Eq 'BUNDLE[[:space:]]+DEPLOY.*(-T|--TARGET)([[:space:]]+|=)PROD([^A-Z_]|$)' && refuse "deploy to prod"
 exit 0

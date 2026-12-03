@@ -11,6 +11,9 @@ expect() {
 expect '{"tool_name":"Bash","tool_input":{"command":"DROP TABLE sales.orders"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"DELETE FROM sales.orders"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t prod"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target prod"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy --target=prod"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t=prod"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle destroy -t dev"}}' 2
 expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle validate -t dev"}}' 0
 expect '{"tool_name":"Sql","tool_input":{"query":"SELECT 1"}}' 0
