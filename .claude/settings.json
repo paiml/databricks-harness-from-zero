@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(databricks bundle validate*)",
+      "Bash(make test-*)"
+    ],
+    "ask": [
+      "Bash(databricks bundle deploy*)",
+      "Bash(databricks bundle destroy*)"
+    ],
+    "deny": [
+      "Bash(databricks bundle deploy -t prod*)",
+      "Bash(rm -rf*)"
+    ]
+  }
+}
