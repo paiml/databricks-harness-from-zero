@@ -22,13 +22,20 @@ decide() {
   echo ask
 }
 
+# Every make allow rule must name a real Makefile target. A glob such as "make test-*" matches nothing.
+targets=$(sed -n 's/^\([A-Za-z0-9_.-]*\):.*/\1/p' Makefile)
+for r in $(jq -r '.permissions.allow[]' "$settings" | grep '^Bash(make ' | sed 's/^Bash(make //; s/)$//' | tr ' ' '?'); do
+  t=$(echo "$r" | tr '?' ' ')
+  echo "$targets" | grep -Fxq "$t" || { echo "permissions: allow rule 'make $t' names no Makefile target" >&2; exit 1; }
+done
+
 fail=0; ok=0
 check() {
   got=$(decide "$1")
   if [ "$got" = "$2" ]; then ok=$((ok + 1)); else fail=$((fail + 1)); echo "FAIL: '$1' expected $2 got $got"; fi
 }
 check "databricks bundle validate -t dev" allow
-check "make test-unit" allow
+check "make test" allow
 check "databricks bundle deploy -t dev" ask
 check "databricks bundle deploy -t prod" deny
 check "rm -rf build/" deny

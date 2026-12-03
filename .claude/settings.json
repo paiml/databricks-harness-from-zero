@@ -2,7 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(databricks bundle validate*)",
-      "Bash(make test-*)"
+      "Bash(make test)"
     ],
     "ask": [
       "Bash(databricks bundle deploy*)",
