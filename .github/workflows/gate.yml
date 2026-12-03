@@ -25,7 +25,7 @@ jobs:
       - name: covr into the user library (scripts/coverage.R reads ~/R/library)
         run: |
           mkdir -p "$HOME/R/library"
-          Rscript -e 'lib <- file.path(Sys.getenv("HOME"), "R", "library"); install.packages("covr", lib = lib, repos = "https://cloud.r-project.org"); if (!requireNamespace("covr", lib.loc = lib, quietly = TRUE)) quit(status = 1)'
+          Rscript -e 'lib <- file.path(Sys.getenv("HOME"), "R", "library"); .libPaths(c(lib, .libPaths())); install.packages("covr", lib = lib, repos = "https://cloud.r-project.org"); if (!requireNamespace("covr", quietly = TRUE)) quit(status = 1)'
       - uses: dtolnay/rust-toolchain@stable
       - name: install pv (exact version)
         run: cargo install --locked aprender-contracts-cli --version 0.75.4
