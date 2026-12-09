@@ -1,4 +1,4 @@
-.PHONY: gate fmt lint test contract gate-coverage lab-check dev-worktree dev-worktree-clean
+.PHONY: gate fmt lint test contract gate-coverage lab-check c6-lab1-check dev-worktree dev-worktree-clean
 
 gate: fmt lint test contract gate-coverage
 
@@ -10,12 +10,17 @@ lint:
 	sh scripts/lint.sh
 
 test:
-	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh && sh tests/sh/test-stop-hook.sh && sh tests/sh/test-coverage.sh && sh tests/sh/test-contract.sh && sh tests/sh/test-deploy-dev.sh && sh tests/sh/test-uc-reviewer.sh && sh tests/sh/test-report.sh && sh tests/sh/test-lab.sh
+	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh && sh tests/sh/test-stop-hook.sh && sh tests/sh/test-coverage.sh && sh tests/sh/test-contract.sh && sh tests/sh/test-deploy-dev.sh && sh tests/sh/test-uc-reviewer.sh && sh tests/sh/test-report.sh && sh tests/sh/test-lab.sh && sh tests/sh/test-c6-lab1.sh
 
 # L12: HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh must exit non-zero; the default must exit 0.
 HOOK ?= .claude/hooks/pre_tool_use_guard.sh
 lab-check:
 	sh scripts/lab_check.sh $(HOOK)
+
+# C6 lab 1: the learner's harness map (default harness-map.md in the repo root). See lab/c6/lab1/README.md.
+MAP ?= harness-map.md
+c6-lab1-check:
+	sh scripts/c6_lab1_check.sh $(MAP)
 
 contract:
 	sh scripts/contract.sh
