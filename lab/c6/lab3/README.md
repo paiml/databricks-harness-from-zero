@@ -15,10 +15,14 @@ Comparing each season to the one before it hides slow change.
 
 1. Copy the starter: `cp lab/c6/lab3/starter/season_drift.sql season_drift.sql`.
 2. Write one SELECT over `soccer_lab.match_clean` that returns one row per
-   season (0 to 3) with a column named `season_idx`. Compute the mean goals per
-   match and the draw share for each season. Show each as a delta against
-   season 0.
-3. Check it: `make c6-lab3-check LAB3=season_drift.sql`.
+   season (0 to 3), ordered by season. The columns, in this order, are:
+   `season_idx, matches, mean_goals, goals_delta_vs_2008, draw_share, draw_delta_vs_2008`.
+   `matches` is the match count. `mean_goals` is the mean of home plus away
+   goals per match. `draw_share` is the share of matches that end level. Each
+   delta is the season value minus the season 0 value. Round every decimal to
+   4 places.
+3. Check it: `make c6-lab3-check LAB3=season_drift.sql`. The check compares the
+   header and every row with `tests/c6/lab3_expected.csv`.
 
 The reference answer is `notebooks/c6_season_drift.sql`. Read it only after you
 have your own version.
@@ -27,15 +31,23 @@ have your own version.
 
 Starter file (not yet written):
 
+Starter file (no statement yet):
+
 ```
-c6 lab 3 FAIL: 0 rows, expected 4
+c6 lab 3 FAIL: columns are [], expected [season_idx,matches,mean_goals,goals_delta_vs_2008,draw_share,draw_delta_vs_2008]
+```
+
+A query that returns only the season list:
+
+```
+c6 lab 3 FAIL: columns are [season_idx], expected [season_idx,matches,mean_goals,goals_delta_vs_2008,draw_share,draw_delta_vs_2008]
 ```
 
 Correct file:
 
 ```
-c6 lab 3 OK: 4 rows, first season 0 (fixtures/match.csv via duckdb)
+c6 lab 3 OK: output matches tests/c6/lab3_expected.csv (4 rows, fixtures/match.csv via duckdb)
 ```
 
-The reference row for season 0 has both deltas at 0. The check runs your SQL in
+The row for season 0 has both deltas at 0.0. The season 1 goals delta is 0.3778. The check runs your SQL in
 duckdb against the fixture. It does not run on Databricks.

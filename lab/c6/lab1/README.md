@@ -23,7 +23,7 @@ The stage is `src/sql/daily_totals.sql`. It reads the repo's sandbox table `sale
 make c6-lab1-check
 ```
 
-This runs `sh scripts/c6_lab1_check.sh harness-map.md`. It checks that the file exists, names `src/sql/daily_totals.sql`, and has a non-empty value in all four rows.
+This runs `sh scripts/c6_lab1_check.sh harness-map.md`. It checks that the file exists, names `src/sql/daily_totals.sql`, has a line naming `sales.orders`, and has at least 12 characters in each of the four rows. Single words and placeholders such as `x` do not pass.
 
 ## Expected output
 
@@ -32,6 +32,12 @@ Against the untouched starter (the script takes the map path as its argument):
 ```
 sh scripts/c6_lab1_check.sh lab/c6/lab1/starter/harness-map.md
 c6 lab 1 FAIL: 0 of 4 rows filled in lab/c6/lab1/starter/harness-map.md
+```
+
+Against a map where the rows are filler (for example `x`):
+
+```
+c6 lab 1 FAIL: 0 of 4 rows filled with at least 12 characters in harness-map.md (short or empty: Tools it may use, Context it reads, Checks it lacks, Record it writes)
 ```
 
 Against your filled `harness-map.md`:

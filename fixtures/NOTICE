@@ -12,14 +12,19 @@ Rows: league_id 11 (SUI) only, season_idx 0 to 3, 90 matches per season, 360 row
 
 Generator: crate dds-sim-core (crates/dds-sim-core in paiml/interactive-paiml-website,
 commit b2990e8), function SoccerDb::generate(seed), seed 1208 (DEFAULT_SEED).
-The rows were printed from the generator's Match table by a throwaway test that is not
-committed to that repo. It keeps the rows where league_id == 11 and season_idx < 4,
-in generator order, and prints the header above.
+The test source that prints the rows is committed here as fixtures/emit_csv.rs.txt
+(the .txt suffix keeps it out of this repo's Rust build). It is not part of the generator repo.
+It keeps the rows where league_id == 11 and season_idx < 4, in generator order.
 
-Generating command (run in a copy of crates/dds-sim-core):
-  DDS_SEED=1208 DDS_LEAGUE=11 DDS_SEASONS=4 cargo test --offline --test emit_csv -- --nocapture --exact emit_match_csv
-Then keep the header line and the lines that start with a digit.
-
+Reproduce:
+  1. In a checkout of paiml/interactive-paiml-website, export the crate at the pinned commit:
+       git archive b2990e8 crates/dds-sim-core | tar -x -C <scratch-dir>
+  2. Copy the test source into the crate:
+       cp fixtures/emit_csv.rs.txt <scratch-dir>/crates/dds-sim-core/tests/emit_csv.rs
+  3. In <scratch-dir>/crates/dds-sim-core run:
+       DDS_SEED=1208 DDS_LEAGUE=11 DDS_SEASONS=4 cargo test --offline --test emit_csv -- --nocapture --exact emit_match_csv
+  4. Keep the line that begins id,country_id (the header) and each line that begins with a digit,
+     in order. The result is fixtures/match.csv.
 Check: md5sum fixtures/match.csv = b16b7dc062689c8e4e0b3f9edced29ef
 
 Planted row: fixtures/match.csv does NOT contain a negative-goal row. The table

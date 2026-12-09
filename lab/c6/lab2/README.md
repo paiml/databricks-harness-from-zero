@@ -16,9 +16,15 @@ always later than everything the prediction uses.
 
 1. Copy the starter: `cp lab/c6/lab2/starter/heldout.sql heldout.sql`.
 2. Write one SELECT over `soccer_lab.match_clean` that returns one row per test
-   season, from season 1 on, with a column named `test_season`. Season 0 has no
-   prior season, so it must not appear.
-3. Check it: `make c6-lab2-check LAB2=heldout.sql`.
+   season, from season 1 on, ordered by season. Season 0 has no prior season, so
+   it must not appear. The columns, in this order, are:
+   `test_season, matches, predictor_accuracy, baseline_accuracy, measure`.
+   Round each accuracy and the measure to 4 decimal places. The predictor says
+   the home side wins when its prior-season wins are more than its prior-season
+   losses. The baseline says the home side always wins. The measure is the
+   predictor accuracy minus the baseline accuracy.
+3. Check it: `make c6-lab2-check LAB2=heldout.sql`. The check compares the header
+   and every row with `tests/c6/lab2_expected.csv`.
 
 The reference answer is `notebooks/c6_heldout.sql`. Read it only after you have
 your own version.
@@ -27,14 +33,22 @@ your own version.
 
 Starter file (not yet written):
 
+Starter file (no statement yet):
+
 ```
-c6 lab 2 FAIL: 0 rows, expected 3
+c6 lab 2 FAIL: columns are [], expected [test_season,matches,predictor_accuracy,baseline_accuracy,measure]
+```
+
+A query that returns the wrong columns:
+
+```
+c6 lab 2 FAIL: columns are [season_idx], expected [test_season,matches,predictor_accuracy,baseline_accuracy,measure]
 ```
 
 Correct file:
 
 ```
-c6 lab 2 OK: 3 rows, first season 1 (fixtures/match.csv via duckdb)
+c6 lab 2 OK: output matches tests/c6/lab2_expected.csv (3 rows, fixtures/match.csv via duckdb)
 ```
 
 The check runs your SQL in duckdb against the fixture. It is the same

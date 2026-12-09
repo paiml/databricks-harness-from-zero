@@ -25,11 +25,11 @@ c6-lab1-check:
 # C6 labs 2 and 3: the learner's SQL file, run in duckdb against fixtures/match.csv. See lab/c6/lab2 and lab/c6/lab3.
 LAB2 ?= heldout.sql
 c6-lab2-check:
-	sh scripts/c6_sql_check.sh "c6 lab 2" $(LAB2) 3 1
+	sh scripts/c6_sql_check.sh "c6 lab 2" $(LAB2) tests/c6/lab2_expected.csv
 
 LAB3 ?= season_drift.sql
 c6-lab3-check:
-	sh scripts/c6_sql_check.sh "c6 lab 3" $(LAB3) 4 0
+	sh scripts/c6_sql_check.sh "c6 lab 3" $(LAB3) tests/c6/lab3_expected.csv
 
 contract:
 	sh scripts/contract.sh

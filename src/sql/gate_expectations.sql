@@ -1,6 +1,6 @@
 -- Databricks notebook source
--- W5: a data expectation is a query that raises an error on a bad row.
--- Cell 1 must return true on soccer_lab.match_clean. Cell 2 must raise 'negative goals' on soccer_lab.match_planted.
+-- W5: assert_true(expr, msg) returns NULL, no error, when expr is true, and raises msg as an error when it is false.
+-- Cell 1 must return NULL with no error on soccer_lab.match_clean. Cell 2 must raise 'negative goals' on soccer_lab.match_planted.
 -- Not executed on Databricks by this repo.
 
 -- COMMAND ----------

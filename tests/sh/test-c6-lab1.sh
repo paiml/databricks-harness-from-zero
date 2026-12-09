@@ -38,6 +38,38 @@ if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q '3 of 4 rows filled'; then
   fail=$((fail + 1)); echo "FAIL: map missing one row exit $rc, expected non-zero naming 3 of 4"
 fi
 
+filler="$tmp/filler.md"
+{
+  echo '# Harness map: one stage'
+  echo 'Stage: `src/sql/daily_totals.sql`'
+  echo '| Row | Value |'
+  echo '|---|---|'
+  echo '| Tools it may use | x |'
+  echo '| Context it reads | x |'
+  echo '| Checks it lacks | x |'
+  echo '| Record it writes | x |'
+} > "$filler"
+out=$(sh scripts/c6_lab1_check.sh "$filler" 2>&1); rc=$?
+if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q '0 of 4 rows filled'; then
+  fail=$((fail + 1)); echo "FAIL: one-character filler exit $rc, expected non-zero naming 0 of 4"
+fi
+
+unnamed="$tmp/unnamed.md"
+{
+  echo '# Harness map: one stage'
+  echo 'Stage: `src/sql/daily_totals.sql`'
+  echo '| Row | Value |'
+  echo '|---|---|'
+  echo '| Tools it may use | a SQL warehouse with read access to the table |'
+  echo '| Context it reads | the fixture schema and the stage file itself |'
+  echo '| Checks it lacks | no check that the amount is non-negative |'
+  echo '| Record it writes | one row per order date, printed to the notebook |'
+} > "$unnamed"
+out=$(sh scripts/c6_lab1_check.sh "$unnamed" 2>&1); rc=$?
+if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'naming sales.orders'; then
+  fail=$((fail + 1)); echo "FAIL: long rows without sales.orders exit $rc, expected non-zero naming sales.orders"
+fi
+
 nb=notebooks/c6_stage_units.sql
 if [ "$(head -n 1 "$nb")" != '-- Databricks notebook source' ]; then
   fail=$((fail + 1)); echo "FAIL: $nb first line is not the Databricks notebook header"

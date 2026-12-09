@@ -1,6 +1,6 @@
 -- Databricks notebook source
 -- Setup for schema soccer_lab: the Match table of the synthetic CC0 generator (fixtures/match.csv, see fixtures/NOTICE).
--- Manual step first (not automated here): upload fixtures/match.csv to the volume path below in Catalog Explorer.
+-- Manual step first (not automated here): upload fixtures/match.csv to /Volumes/workspace/soccer_lab/raw/match.csv in Catalog Explorer (catalog workspace, schema soccer_lab, volume raw).
 -- Not executed on Databricks by this repo.
 
 -- COMMAND ----------
@@ -9,7 +9,7 @@ CREATE SCHEMA IF NOT EXISTS soccer_lab;
 
 -- COMMAND ----------
 
-CREATE VOLUME IF NOT EXISTS soccer_lab.raw;
+CREATE VOLUME IF NOT EXISTS workspace.soccer_lab.raw;
 
 -- COMMAND ----------
 
@@ -26,7 +26,7 @@ SELECT
   CAST(away_team_api_id AS INT) AS away_team_api_id,
   CAST(home_team_goal AS INT) AS home_team_goal,
   CAST(away_team_goal AS INT) AS away_team_goal
-FROM read_files('/Volumes/soccer_lab/raw/match.csv', format => 'csv', header => true);
+FROM read_files('/Volumes/workspace/soccer_lab/raw/match.csv', format => 'csv', header => true);
 
 -- COMMAND ----------
 
