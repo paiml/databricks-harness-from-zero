@@ -20,8 +20,8 @@ always later than everything the prediction uses.
    it must not appear. The columns, in this order, are:
    `test_season, matches, predictor_accuracy, baseline_accuracy, measure`.
    Round each accuracy and the measure to 4 decimal places. The predictor says
-   the home side wins when its prior-season wins are more than its prior-season
-   losses. The baseline says the home side always wins. The measure is the
+   the home side wins when its wins in all earlier seasons combined are more than
+   its losses in those seasons. A tie predicts no home win. The baseline says the home side always wins. The measure is the
    predictor accuracy minus the baseline accuracy.
 3. Check it: `make c6-lab2-check LAB2=heldout.sql`. The check compares the header
    and every row with `tests/c6/lab2_expected.csv`.
@@ -30,8 +30,6 @@ The reference answer is `notebooks/c6_heldout.sql`. Read it only after you have
 your own version.
 
 ## Expected output
-
-Starter file (not yet written):
 
 Starter file (no statement yet):
 

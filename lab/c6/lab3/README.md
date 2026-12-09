@@ -29,8 +29,6 @@ have your own version.
 
 ## Expected output
 
-Starter file (not yet written):
-
 Starter file (no statement yet):
 
 ```

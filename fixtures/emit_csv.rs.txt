@@ -1,4 +1,4 @@
-// Throwaway (not committed): print the Match table as CSV for one league and a season range.
+// Source of fixtures/match.csv (see fixtures/NOTICE): prints the Match table as CSV for one league and a season range.
 // Env: DDS_SEED, DDS_LEAGUE, DDS_SEASONS (exclusive season_idx bound).
 use dds_sim_core::SoccerDb;
 
