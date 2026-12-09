@@ -1,0 +1,33 @@
+// Source of fixtures/match.csv (see fixtures/NOTICE): prints the Match table as CSV for one league and a season range.
+// Env: DDS_SEED, DDS_LEAGUE, DDS_SEASONS (exclusive season_idx bound).
+use dds_sim_core::SoccerDb;
+
+#[test]
+fn emit_match_csv() {
+    let seed: u64 = std::env::var("DDS_SEED").unwrap().parse().unwrap();
+    let league: u16 = std::env::var("DDS_LEAGUE").unwrap().parse().unwrap();
+    let seasons: u8 = std::env::var("DDS_SEASONS").unwrap().parse().unwrap();
+    let db = SoccerDb::generate(seed);
+    println!("id,country_id,league_id,season_idx,stage,day_index,match_api_id,home_team_api_id,away_team_api_id,home_team_goal,away_team_goal");
+    for m in db
+        .matches
+        .iter()
+        .filter(|m| m.league_id == league && m.season_idx < seasons)
+    {
+        println!(
+            "{},{},{},{},{},{},{},{},{},{},{}",
+            m.id,
+            m.country_id,
+            m.league_id,
+            m.season_idx,
+            m.stage,
+            m.day_index,
+            m.match_api_id,
+            m.home_team_api_id,
+            m.away_team_api_id,
+            m.home_team_goal,
+            m.away_team_goal
+        );
+    }
+}
+

@@ -1,0 +1,3 @@
+-- C6 lab 2 starter. Replace this comment with one SELECT over soccer_lab.match_clean.
+-- It must return one row per test season from season 1 on, with a column named test_season.
+-- Season 0 must not appear. See lab/c6/lab2/README.md.

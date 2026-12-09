@@ -1,0 +1,3 @@
+-- C6 lab 3 starter. Replace this comment with one SELECT over soccer_lab.match_clean.
+-- It must return one row per season_idx (0 to 3), with season 0 as the fixed reference.
+-- See lab/c6/lab3/README.md.
