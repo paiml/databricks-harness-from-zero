@@ -1,4 +1,4 @@
-.PHONY: gate fmt lint test contract gate-coverage lab-check c6-lab1-check dev-worktree dev-worktree-clean
+.PHONY: gate fmt lint test contract gate-coverage lab-check c6-lab1-check c6-lab2-check c6-lab3-check dev-worktree dev-worktree-clean
 
 gate: fmt lint test contract gate-coverage
 
@@ -10,7 +10,7 @@ lint:
 	sh scripts/lint.sh
 
 test:
-	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh && sh tests/sh/test-stop-hook.sh && sh tests/sh/test-coverage.sh && sh tests/sh/test-contract.sh && sh tests/sh/test-deploy-dev.sh && sh tests/sh/test-uc-reviewer.sh && sh tests/sh/test-report.sh && sh tests/sh/test-lab.sh && sh tests/sh/test-c6-lab1.sh
+	Rscript tests/run.R && sh tests/sh/test-permissions.sh && sh tests/sh/test-worktree.sh && sh tests/sh/test-harness-hook.sh && sh tests/sh/test-stop-hook.sh && sh tests/sh/test-coverage.sh && sh tests/sh/test-contract.sh && sh tests/sh/test-deploy-dev.sh && sh tests/sh/test-uc-reviewer.sh && sh tests/sh/test-report.sh && sh tests/sh/test-lab.sh && sh tests/sh/test-c6-lab1.sh && sh tests/sh/test-c6-labs.sh
 
 # L12: HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh must exit non-zero; the default must exit 0.
 HOOK ?= .claude/hooks/pre_tool_use_guard.sh
@@ -21,6 +21,15 @@ lab-check:
 MAP ?= harness-map.md
 c6-lab1-check:
 	sh scripts/c6_lab1_check.sh $(MAP)
+
+# C6 labs 2 and 3: the learner's SQL file, run in duckdb against fixtures/match.csv. See lab/c6/lab2 and lab/c6/lab3.
+LAB2 ?= heldout.sql
+c6-lab2-check:
+	sh scripts/c6_sql_check.sh "c6 lab 2" $(LAB2) 3 1
+
+LAB3 ?= season_drift.sql
+c6-lab3-check:
+	sh scripts/c6_sql_check.sh "c6 lab 3" $(LAB3) 4 0
 
 contract:
 	sh scripts/contract.sh

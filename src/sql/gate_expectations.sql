@@ -1,0 +1,16 @@
+-- Databricks notebook source
+-- W5: a data expectation is a query that raises an error on a bad row.
+-- Cell 1 must return true on soccer_lab.match_clean. Cell 2 must raise 'negative goals' on soccer_lab.match_planted.
+-- Not executed on Databricks by this repo.
+
+-- COMMAND ----------
+
+SELECT assert_true(count(*) = 0, 'negative goals') AS clean_gate
+FROM soccer_lab.match_clean
+WHERE home_team_goal < 0 OR away_team_goal < 0;
+
+-- COMMAND ----------
+
+SELECT assert_true(count(*) = 0, 'negative goals') AS planted_gate
+FROM soccer_lab.match_planted
+WHERE home_team_goal < 0 OR away_team_goal < 0;

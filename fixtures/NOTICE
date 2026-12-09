@@ -1,0 +1,28 @@
+NOTICE for fixtures/match.csv
+
+What it is: a synthetic table, not real match data. Every club, player and result is generated.
+Licence: CC0 1.0 (public domain dedication). No third-party data is used.
+Schema: the Match table of the 7-table synthetic European-Soccer schema, columns in MatchRow order:
+  id, country_id, league_id, season_idx, stage, day_index, match_api_id,
+  home_team_api_id, away_team_api_id, home_team_goal, away_team_goal.
+  There is no date column. season_idx 0 = 2008/2009, 1 = 2009/2010, 2 = 2010/2011, 3 = 2011/2012.
+  Goals are unsigned in the generator, so this file has no negative goals.
+
+Rows: league_id 11 (SUI) only, season_idx 0 to 3, 90 matches per season, 360 rows in total.
+
+Generator: crate dds-sim-core (crates/dds-sim-core in paiml/interactive-paiml-website,
+commit b2990e8), function SoccerDb::generate(seed), seed 1208 (DEFAULT_SEED).
+The rows were printed from the generator's Match table by a throwaway test that is not
+committed to that repo. It keeps the rows where league_id == 11 and season_idx < 4,
+in generator order, and prints the header above.
+
+Generating command (run in a copy of crates/dds-sim-core):
+  DDS_SEED=1208 DDS_LEAGUE=11 DDS_SEASONS=4 cargo test --offline --test emit_csv -- --nocapture --exact emit_match_csv
+Then keep the header line and the lines that start with a digit.
+
+Check: md5sum fixtures/match.csv = b16b7dc062689c8e4e0b3f9edced29ef
+
+Planted row: fixtures/match.csv does NOT contain a negative-goal row. The table
+soccer_lab.match_planted is made in the setup SQL (notebooks/c6_setup_soccer_lab.sql) by
+adding ONE row with home_team_goal = -1 to soccer_lab.match_clean. The planted row exists
+only in that table, so the W5 expectation fails on it and passes on the clean table.
