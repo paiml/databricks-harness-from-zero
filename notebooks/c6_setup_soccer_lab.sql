@@ -1,6 +1,6 @@
 -- Databricks notebook source
 -- Setup for schema soccer_lab: the Match table of the synthetic CC0 generator (fixtures/match.csv, see fixtures/NOTICE).
--- Manual step first (not automated here): upload fixtures/match.csv to /Volumes/workspace/soccer_lab/raw/match.csv in Catalog Explorer (catalog workspace, schema soccer_lab, volume raw).
+-- Run the schema cell and the volume cell. Then, by hand, upload fixtures/match.csv to /Volumes/workspace/soccer_lab/raw/match.csv in Catalog Explorer (catalog workspace, schema soccer_lab, volume raw). Then run the rest.
 -- Not executed on Databricks by this repo.
 
 -- COMMAND ----------

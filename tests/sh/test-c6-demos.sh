@@ -39,15 +39,18 @@ LIST
 grep '^FAIL' "$tmp/terminal.txt" && fail=$((fail + 1))
 diff tests/c6/terminal_expected.txt "$tmp/terminal.txt" || bad "terminal demos differ from tests/c6/terminal_expected.txt"
 
-# Grants: the notebook hands out SELECT and nothing else, on sales.orders and nothing else.
-code() { grep -v '^ *--' "$1"; }
-code notebooks/c6_grants.sql | grep -q 'SHOW GRANTS ON TABLE sales.orders' || bad "c6_grants.sql does not show the grants"
-[ "$(code notebooks/c6_grants.sql | grep -c '^GRANT ')" -eq 1 ] || bad "c6_grants.sql must hold one GRANT"
-code notebooks/c6_grants.sql | grep '^GRANT ' | grep -qE '^GRANT SELECT ON TABLE sales\.orders TO ' || bad "c6_grants.sql grants more than SELECT on sales.orders"
-
-# Secret: the notebook reads by name; no value and no command that sets one.
-[ "$(code notebooks/c6_secret_redaction.sql | grep -c "secret('harness-demo', 'demo-key')")" -eq 1 ] || bad "c6_secret_redaction.sql must read one key by name"
+# Grants and secret: the notebooks run these statements and no others, letter for letter.
+code() { grep -vE '^ *(--|$)' "$1"; }
+[ "$(code notebooks/c6_grants.sql)" = 'GRANT SELECT ON TABLE sales.orders TO `account users`;
+SHOW GRANTS ON TABLE sales.orders;
+REVOKE SELECT ON TABLE sales.orders FROM `account users`;' ] || bad "c6_grants.sql must grant SELECT on sales.orders, show it, take it back, and nothing else"
+[ "$(code notebooks/c6_secret_redaction.sql)" = "SELECT secret('harness-demo', 'demo-key') AS demo_key;" ] \
+  || bad "c6_secret_redaction.sql must read one key by name and nothing else"
 grep -qiE 'put-secret|string-value|dapi[0-9a-f]' notebooks/c6_secret_redaction.sql && bad "c6_secret_redaction.sql holds a value or sets one"
+
+# The setup makes the volume the guide uploads to. The comment block is a cell of its own on Databricks, so no text counts cells.
+grep -qxF 'CREATE VOLUME IF NOT EXISTS workspace.sales.raw;' notebooks/c6_setup_orders.sql || bad "c6_setup_orders.sql does not make workspace.sales.raw"
+grep -niE 'cells? [0-9]' notebooks/*.sql src/sql/*.sql "$guide" && bad "name a cell by what it does, not by its number"
 
 # Notebook headers, and the guide: one section per demo, and it says what has not been run.
 for f in notebooks/c6_setup_orders.sql notebooks/c6_grants.sql notebooks/c6_secret_redaction.sql; do

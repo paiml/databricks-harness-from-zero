@@ -1,6 +1,6 @@
 -- Databricks notebook source
 -- Setup for schema sales: the orders table that daily_totals.sql, c6_stage_units.sql and c6_grants.sql read (CC0 fixture).
--- Run cells 1 and 2, then upload fixtures/orders.csv to /Volumes/workspace/sales/raw/orders.csv in Catalog Explorer, then run cell 3.
+-- Run the schema cell and the volume cell, then upload fixtures/orders.csv to /Volumes/workspace/sales/raw/orders.csv in Catalog Explorer, then run the table cell.
 -- Not executed on Databricks by this repo.
 
 -- COMMAND ----------

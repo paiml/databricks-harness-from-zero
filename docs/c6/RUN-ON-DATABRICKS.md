@@ -7,11 +7,11 @@ All data is synthetic and CC0: `fixtures/orders.csv` and `fixtures/match.csv`.
 
 ## Set up once
 
-1. Import the notebooks in `notebooks/` and `src/sql/gate_expectations.sql`. They work with Databricks Free Edition; it has no R,
+1. Import the notebooks in `notebooks/`, `src/sql/gate_expectations.sql` and `src/sql/daily_totals.sql`. They work with Databricks Free Edition; it has no R,
    so the R lesson (1.3.4) runs in a terminal.
 2. Run `c6_setup_orders.sql` and `c6_setup_soccer_lab.sql`. Each says which file to upload and when.
-3. The catalog is `workspace`. If yours has another name, change the Volume paths and make it the current catalog.
-4. For the terminal demos: clone this repo, then `make gate`. It must pass before you record.
+3. The catalog is `workspace`. If yours has another name, change it in the Volume paths and in `CREATE VOLUME`, and make it the current catalog.
+4. For the terminal demos: clone this repo, then `make gate` (needs R with `covr`, `duckdb`, `jq` and `pv`). It must pass before you record.
 
 Before any recording: the screen shows no email address, workspace address or token.
 
@@ -34,7 +34,7 @@ show an email address: hide it. **Reset:** the last cell.
 **Check:** two saved versions. **Reset:** restore the first one.
 
 ### 2.1.3 Expectations that fail loudly
-`gate_expectations.sql`. **Check:** cell 1 shows null and no error; cell 2 fails with `negative goals`.
+`gate_expectations.sql`. **Check:** `clean_gate` shows null and no error; `planted_gate` fails with `negative goals`.
 
 ### 2.2.3 Secrets stay in the scope
 Off camera, in a terminal, with a dummy value and never a real one:
@@ -61,7 +61,7 @@ Expected output of each, except 1.1.5: `tests/c6/terminal_expected.txt`.
 `make gate` here: five checks. In a second folder: `git worktree add ../gate-L01 L01`, then `make gate` there: four checks.
 **Reset:** `git worktree remove ../gate-L01`.
 
-### 1.2.4 Allow, ask, deny in one table
+### 1.2.4 Allow, ask, deny
 `sh tests/sh/test-permissions.sh`
 
 ### 1.3.4 One stage, one test
@@ -71,13 +71,13 @@ Expected output of each, except 1.1.5: `tests/c6/terminal_expected.txt`.
 `sh tests/sh/test-worktree.sh`
 
 ### 2.1.5 Red on a planted bad case
-`make lab-check`, then `make lab-check HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh`. The second must fail.
+`make -s lab-check`, then `make -s lab-check HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh`. The second must fail.
 
 ### 2.2.4 The hook refuses destructive SQL
 `sh tests/sh/test-harness-hook.sh`
 
 ### 3.1.5 Coverage is a gate number
-`make gate-coverage`
+`make -s gate-coverage`
 
 ### 3.2.5 Dev only, refused elsewhere
 `sh tests/sh/test-deploy-dev.sh`

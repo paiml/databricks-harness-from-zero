@@ -1,6 +1,6 @@
 -- Databricks notebook source
 -- W5: assert_true(expr, msg) returns NULL, no error, when expr is true, and raises msg as an error when it is false.
--- Cell 1 must return NULL with no error on soccer_lab.match_clean. Cell 2 must raise 'negative goals' on soccer_lab.match_planted.
+-- clean_gate must return NULL with no error on soccer_lab.match_clean. planted_gate must raise 'negative goals' on soccer_lab.match_planted.
 -- Not executed on Databricks by this repo.
 
 -- COMMAND ----------
