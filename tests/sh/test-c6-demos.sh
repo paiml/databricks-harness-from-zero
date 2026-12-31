@@ -23,7 +23,7 @@ done
 # Terminal demos: the command, then the lines it prints.
 while IFS='|' read -r lesson want cmd; do
   out=$(sh -c "$cmd" 2>&1); rc=$?
-  out=$(printf "%s\n" "$out" | grep -v "^make")  # the line make adds on an error names its own version and line
+  out=$(printf "%s\n" "$out" | grep -vE "^(make|Preparing worktree)")  # lines make and git add differ by version and run
   [ "$rc" -eq "$want" ] || bad "$lesson: exit $rc, expected $want"
   printf '%s\n' "== $lesson" "\$ $cmd" "$out"
 done > "$tmp/terminal.txt" <<'LIST'
