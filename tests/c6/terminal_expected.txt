@@ -1,0 +1,24 @@
+== 1.2.4
+$ sh tests/sh/test-permissions.sh
+permissions: 6 of 6 rows match
+== 1.3.4
+$ Rscript tests/run.R
+10 expectation(s) passed, 0 failed
+== 1.3.5
+$ sh tests/sh/test-worktree.sh
+worktree OK: create, list and clean
+== 2.1.5
+$ make -s lab-check
+lab OK: prod deploy refused, dev validate allowed (.claude/hooks/pre_tool_use_guard.sh)
+== 2.1.5
+$ make -s lab-check HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh
+lab: prod deploy was not refused (exit 0, expected 2) by lab/starter/.claude/hooks/pre_tool_use_guard.sh
+== 2.2.4
+$ sh tests/sh/test-harness-hook.sh
+hook OK: 22 of 22 cases exit as expected
+== 3.1.5
+$ make -s gate-coverage
+coverage 100.00%
+== 3.2.5
+$ sh tests/sh/test-deploy-dev.sh
+deploy-dev OK: dry-run prints validate, deploy dev and receipt; a failed check stops before deploy
