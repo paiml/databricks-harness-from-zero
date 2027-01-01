@@ -22,9 +22,14 @@ run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored. No step here needs a condition.
 workflow() {
   w=$1/.github/workflows/gate.yml
-  for t in json-check contract-shapes test-ci-checks comply; do
+  for t in json-check contract-shapes comply; do
     grep -qxF "        run: make $t" "$w" || echo "gate.yml has no step that runs make $t"
   done
+  # These two are started without make, so that no setting of make can turn this test itself off.
+  for t in test-ci-checks test-gate-demo; do
+    grep -qxF "        run: sh tests/sh/$t.sh" "$w" || echo "gate.yml has no step that runs $t.sh"
+  done
+  grep -q "MAKEFLAGS" "$w" && echo "gate.yml tells make how to run with MAKEFLAGS, so a target could do nothing"
   # The gate step keeps its output through a pipe: without pipefail a red gate would pass.
   sed -n '/^      - name: make gate$/,/^      - /p' "$w" | sed '1d;$d' | cmp -s - "$tmp/gate-step" || echo "the gate step is not the one that stops on a red gate"
   grep -qE "continue-on-error|\|\|" "$w" && echo "gate.yml lets a step fail without failing the job"
@@ -84,6 +89,9 @@ refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "
 refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
 refused workflow "stops on a red gate" "a gate step without pipefail" "$yml" "/set -o pipefail/d"
 refused workflow "stops on a red gate" "a gate step that runs true" "$yml" "s/make -s gate/true/"
+refused workflow "tells make" "MAKEFLAGS: -n, with which make runs nothing" "$yml" "s/^permissions:/env:\n  MAKEFLAGS: -n\n&/"
+refused workflow "no step that runs test-ci-checks.sh" "this test started by make" "$yml" "s|run: sh tests/sh/test-ci-checks.sh|run: make test-ci-checks|"
+refused workflow "no step that runs test-gate-demo.sh" "no step for lesson 1.1.5" "$yml" "/run: sh tests.sh.test-gate-demo.sh/d"
 # Lesson 1.1.5 with a kept gate output: the stored one passes, and each wrong one fails.
 sed -n '/^\$ make -s gate/,/^exit code/p' tests/c6/gate_expected.txt | sed '1d;/^exit code/q' > "$tmp/kept"
 demo() { GATE_OUTPUT=$tmp/kept-now sh tests/sh/test-gate-demo.sh > "$tmp/out" 2>&1; }

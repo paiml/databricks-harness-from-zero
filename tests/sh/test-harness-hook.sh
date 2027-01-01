@@ -7,17 +7,15 @@ hook=.claude/hooks/pre_tool_use_guard.sh
 [ -f "$hook" ] || { echo "FAIL: there is no hook $hook"; exit 1; }
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
-names=; fail=0; n=0; n0=0; fail0=0; shown=no; refused=0; allowed=0
-# verdict CODE: sets rc to CODE, and counts it. A shell that cannot read the hook exits 2 too, so a refusal must also say so.
+fail=0; n=0; n0=0; fail0=0; shown=no; names=; sent=0; kept=0
+# verdict CODE: sets rc to CODE. A shell that cannot read the hook exits 2 too, so a refusal must also say so.
 verdict() {
   rc=$1
   if [ "$rc" -eq 2 ] && ! grep -q '^refused: ' "$tmp/err"; then rc=broken; fi
-  case $rc in 2) refused=$((refused + 1)) ;; 0) allowed=$((allowed + 1)) ;; esac
 }
 expect() {
   n=$((n + 1))
   printf '%s' "$1" | sh "$hook" > /dev/null 2> "$tmp/err"; verdict $?
-  [ -n "$1" ] || rc=broken  # jq did not make the call
   if [ "$rc" != "$2" ]; then fail=$((fail + 1)); echo "FAIL: exit $rc, expected $2: $1"
   elif [ "$shown" = yes ]; then
     echo "      exit $rc  $(printf '%s' "$1" | jq -r '"\(.tool_name): \(.tool_input | .command // .statement // .query // "\(.file_path), \(.content)")"' 2> /dev/null || echo "not JSON: $1")"
@@ -25,21 +23,25 @@ expect() {
 }
 # show CASE: run the case, and print it with its exit code.
 show() { shown=yes; "$@"; shown=no; }
-# part TEXT: the cases since the last part are done. refused and allowed count them by what happened.
+# part TEXT: the cases since the last part are done. TEXT must also be true when one of them failed.
 part() {
-  of=$((n - n0)); bad=$((fail - fail0)); n0=$n; fail0=$fail; refused=0; allowed=0; names=
+  of=$((n - n0)); bad=$((fail - fail0)); n0=$n; fail0=$fail
   if [ "$bad" -eq 0 ]; then echo "ok    $of of $of $1"; else echo "FAIL: $((of - bad)) of $of $1"; fi
 }
 # bash_call TEXT CODE: a Bash call. \n, \t and \\ in TEXT become a line break, a tab and a backslash.
-bash_call() { expect "$(printf '%b' "$1" | jq -cRs '{tool_name: "Bash", tool_input: {command: .}}')" "$2"; }
+# With no call from jq the case fails here, since an empty input would test something else.
+bash_call() {
+  call=$(printf '%b' "$1" | jq -cRs '{tool_name: "Bash", tool_input: {command: .}}')
+  if [ -n "$call" ]; then expect "$call" "$2"; else n=$((n + 1)); fail=$((fail + 1)); echo "FAIL: jq made no call of: $1"; fi
+}
 # reaches TOOL CODE: 2 when a PreToolUse matcher in settings.json sends the tool to the guard, else 0.
 # Claude Code reads a matcher made of letters, digits, _ and | as exact names, and any other as an unanchored regex.
 reaches() {
   n=$((n + 1))
-  if jq -e --arg t "$1" '[.hooks.PreToolUse[].matcher | . as $m
-      | if test("^[A-Za-z0-9_|]+$") then (split("|") | index([$t])) != null else ($t | test($m)) end] | any' .claude/settings.json > /dev/null
-  then rc=2; refused=$((refused + 1)); names="$names, $1"; else rc=0; allowed=$((allowed + 1)); fi
-  if [ "$rc" -ne "$2" ]; then fail=$((fail + 1)); echo "FAIL: $1 gives $rc, expected $2 (2 reaches the guard, 0 does not)"; fi
+  found=$(jq --arg t "$1" '[.hooks.PreToolUse[].matcher | . as $m
+      | if test("^[A-Za-z0-9_|]+$") then (split("|") | index([$t])) != null else ($t | test($m)) end] | any' .claude/settings.json 2> /dev/null)
+  case $found in true) rc=2; sent=$((sent + 1)); names="$names, $1" ;; false) rc=0; kept=$((kept + 1)) ;; *) rc=unread ;; esac
+  if [ "$rc" != "$2" ]; then fail=$((fail + 1)); echo "FAIL: $1 gives $rc, expected $2 (2 reaches the guard, 0 does not, unread is an error of jq)"; fi
 }
 echo "group 1: SQL (FALSIFY-HOOK-002)"
 # FALSIFY-HOOK-002
@@ -77,7 +79,8 @@ reaches Write 2
 reaches mcp__dbsql__execute_sql 2
 reaches mcp__notes__add_comment 0
 reaches TodoWrite 0
-part "tool names: $refused go to the guard (${names#, }), $allowed do not"
+names=${names#, }
+part "tool names: $sent go to the guard (${names:-none}), $kept do not"
 echo "group 2: bundle commands (FALSIFY-HOOK-001)"
 # FALSIFY-HOOK-001
 show expect '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t prod"}}' 2
@@ -191,7 +194,7 @@ big Bash 'ls' 'delete /* -- drop' 100000; expect_big 0 'of open comments'
 big Bash 'ls "$(pwd)"' 'bundle deployed \' 100000; expect_big 0 'of one unclear line' 2
 big Bash 'ls' 'a b' 800000; expect_big 2 'over the limit'
 big Write 'notes' 'a b' 800000; expect_big 0 'in a written file'
-part "large inputs: $refused over the size limit refused, $allowed others allowed"
+part "large inputs: text over the size limit refused, the others allowed"
 # A missing tool refuses every call. The first round has all tools and must pass.
 safe='{"tool_name":"Bash","tool_input":{"command":"ls"}}'
 shell=$(command -v sh)

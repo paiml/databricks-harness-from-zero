@@ -1,6 +1,6 @@
 #!/bin/sh
 # Lesson 1.1.5: runs the commands of its guide section in a copy of the repo and compares what they print with
-# tests/c6/gate_expected.txt. It runs make gate, so it cannot be part of make gate: `make test-ci-checks` runs it.
+# tests/c6/gate_expected.txt. It runs make gate, so it cannot be part of make gate: `make test-ci-checks` and a CI step run it.
 # Needs the tag L01. A commit id is compared as <commit>, since git may shorten it to another length. The line in which git
 # says that it prepares the worktree is left out: some versions print it with the errors.
 # GATE_OUTPUT=FILE names what the first make gate of the lesson printed on this commit, with its exit code line. CI sets it,

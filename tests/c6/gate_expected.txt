@@ -19,7 +19,7 @@ lab OK: lab check passes on the harness, fails on the starter, rollout checklist
 c6 lab 1 OK: starter fails, filled map passes, missing row fails, notebook matches daily_totals.sql
 c6 labs: all checks passed
 c6 demos: all checks passed
-check lines OK: 36 planted faults each show a failed check; stored output fits the screen
+check lines OK: 40 planted faults each show a failed check; stored output fits the screen
 contract OK: contracts/harness-hook.yaml
 contract OK: contracts/lesson-demos.yaml
 contract OK: contracts/ontology.yaml

@@ -4,6 +4,7 @@
 set -eu
 settings=.claude/settings.json
 fail=0; ok=0
+command -v node > /dev/null || { echo "FAIL: settings.json was not checked: node is not installed"; exit 1; }
 sh scripts/json_check.sh "$settings" > /dev/null || { echo "FAIL: settings.json is not one valid JSON document"; exit 1; }
 echo "ok    settings.json is one valid JSON document"
 

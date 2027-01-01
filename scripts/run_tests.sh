@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs each test file it is given, in order, and stops at the first that fails. A test that passes shows its last line,
-# the total, and one that prints no total fails. A test that fails shows everything it printed.
+# where each test prints its total. If that line is empty it fails. A test that fails shows everything it printed.
 set -u
 [ "$#" -gt 0 ] || { echo "run_tests: no test files given" >&2; exit 1; }
 out=$(mktemp) || exit 1
@@ -11,7 +11,7 @@ for t in "$@"; do
   if "$run" "$t" > "$out" 2>&1; then
     if ! tail -n 1 "$out" | grep '[^[:space:]]'; then
       cat "$out"
-      echo "FAIL: $t passed but printed no total"
+      echo "FAIL: $t passed but its last line is empty"
       exit 1
     fi
   else

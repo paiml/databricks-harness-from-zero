@@ -62,16 +62,22 @@ mkdir "$tmp/failing" "$tmp/without"; printf '#!/bin/sh\nexit 1\n' > "$tmp/failin
 for t in sh cat grep tr sed date head mktemp chmod rm; do ln -s "$(command -v "$t")" "$tmp/without/$t"; done
 refuses 'FAIL: the hook refuses 0 of 9' $hook '$a # jq fails' "PATH=$tmp/failing:\$PATH sh tests/sh/test-deploy-dev.sh"
 refuses 'FAIL: the hook refuses 0 of 9' $hook '$a # no jq' "PATH=$tmp/without sh tests/sh/test-deploy-dev.sh"
+large='large inputs: text over the size limit refused, the others allowed'
+refuses "FAIL: 4 of 5 $large" $hook 's/^input=\$(cat)$/&\ncase $input in *"delete \/\* -- drop"*) echo "refused: planted" >\&2; exit 2 ;; esac/' 'sh tests/sh/test-harness-hook.sh'
+# A matcher that jq cannot read says nothing about any tool.
+refuses 'FAIL: 0 of 5 tool names: 0 go to the guard (none), 0 do not' $settings 's/"mcp__[.][*]sql[.][*]"/"mcp__("/' 'sh tests/sh/test-harness-hook.sh'
+refuses 'FAIL: jq made no call of: DROP/' $hook '$a # jq fails' "PATH=$tmp/failing:\$PATH sh tests/sh/test-harness-hook.sh"
+refuses 'FAIL: settings.json was not checked: node is not installed' $settings '$a \ ' "PATH=$tmp/without sh tests/sh/test-permissions.sh"
 # A test file that stops with an error keeps the failures before it.
 stop='s/, 113, /, 114, /; $a stop("planted")'
 refuses 'FAIL: total_amount sums' tests/test-orders.R "$stop" 'Rscript scripts/coverage.R'
 refuses 'FAIL: a test file stopped with an error: planted' tests/test-orders.R "$stop" 'Rscript scripts/coverage.R'
-refuses 'FAIL: tests/sh/test-lab.sh passed but printed no total' tests/sh/test-lab.sh '2i exit 0' 'sh scripts/run_tests.sh tests/sh/test-lab.sh'
-refuses 'FAIL: tests/sh/test-lab.sh passed but printed no total' tests/sh/test-lab.sh '2i echo; exit 0' 'sh scripts/run_tests.sh tests/sh/test-lab.sh'
-# Two more cases: the numbers in the lines follow.
-sed -i 's/^reaches Bash 2$/&\nreaches Edit 2/; s/^big Write .*/&\nexpect_big 0 "the same file again"/' "$tree/tests/sh/test-harness-hook.sh"
-(cd "$tree" && sh tests/sh/test-harness-hook.sh) > "$tmp/out" 2>&1 || bad "the hook test fails with two more cases"
-grep -q '^ok    6 of 6 tool names: 4 go to the guard (Bash, Edit, ' "$tmp/out" && grep -q '^ok    6 of 6 large inputs: 1 .* refused, 5 ' "$tmp/out" \
+refuses 'FAIL: tests/sh/test-lab.sh passed but its last line is empty' tests/sh/test-lab.sh '2i exit 0' 'sh scripts/run_tests.sh tests/sh/test-lab.sh'
+refuses 'FAIL: tests/sh/test-lab.sh passed but its last line is empty' tests/sh/test-lab.sh '2i echo; exit 0' 'sh scripts/run_tests.sh tests/sh/test-lab.sh'
+# More cases: the numbers in the lines follow. An empty input can be a case, and is judged by the exit code of the hook.
+sed -i 's/^reaches Bash 2$/&\nreaches Edit 2/; s/^big Write .*/&\nexpect_big 0 "the same file again"/; s/^show expect .DROP TABLE sales.orders. 2$/&\nexpect "" 2/' "$tree/tests/sh/test-harness-hook.sh"
+(cd "$tree" && sh tests/sh/test-harness-hook.sh) > "$tmp/out" 2>&1 || bad "the hook test fails with three more cases"
+grep -q '^ok    6 of 6 tool names: 4 go to the guard (Bash, Edit, ' "$tmp/out" && grep -qx "ok    6 of 6 $large" "$tmp/out" && grep -q '^ok    5 of 5 inputs that' "$tmp/out" \
   || bad "the hook test does not count its cases"
 git -C "$tree" read-tree --reset -u "$start"
 # The refusals of this test are not entries for the log that report.sh counts.
