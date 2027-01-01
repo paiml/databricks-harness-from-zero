@@ -108,6 +108,16 @@ bash_call "sh -c 'databricks bundle --var=\"a=big nightly run\" deploy -e prod'"
 bash_call 'databricks bundle deploy --var="out=$(databricks bundle -t prod deploy)" -t dev' 2
 bash_call "databricks bundle deploy -t dev # don't forget the docs" 0
 bash_call 'databricks bundle deploy -t dev --var="git_sha=$(git rev-parse HEAD)"' 0
+bash_call "databricks bundle deploy -t 2>&1 prod # don't" 2
+bash_call "databricks bundle deploy -e >&2 prod # don't" 2
+bash_call 'databricks bundle deploy --target 2>&1 prod --var="d=$(date +%F)"' 2
+bash_call "sh -c 'databricks bundle -t prod --var=\"a=big nightly run\" deploy'" 2
+bash_call 'databricks bundle --var="git_sha=$(git rev-parse HEAD)" deployment bind job 1 -t prod' 2
+# Part of another word is not the command deploy.
+bash_call "databricks bundle summary -t prod # what's deployed there" 0
+bash_call 'databricks bundle validate -t prod --var="deploy_date=$(date +%F)"' 0
+bash_call 'databricks bundle summary -t prod --output json > "$(pwd)/deployment.json"' 0
+bash_call 'databricks bundle run -t prod deploy_report --params "date=$(date +%F)"' 0
 # Safe commands still pass.
 bash_call 'databricks bundle deploy' 0
 bash_call 'databricks bundle -t dev deploy \\\n  --auto-approve' 0
@@ -130,6 +140,7 @@ bash_call 'git commit -m "Handle drag and drop\nColumns keep their width"' 2
 bash_call 'rsync -av --delete \\\n  from_here/ to_there/' 2
 bash_call 'databricks bundle deploy -t dev # never -e prod' 2
 bash_call "databricks bundle validate -t prod && databricks bundle deploy -t dev # don't" 2
+bash_call "databricks bundle validate -t prod # don't deploy" 2
 # FALSIFY-HOOK-003
 expect 'DROP TABLE sales.orders' 2
 expect '["DROP TABLE sales.orders"]' 2

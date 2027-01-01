@@ -49,7 +49,7 @@ tidy=$(printf '%s' "$cmd" | tr '\n' '\f' | sed -E "s/\\\\$nl//g; s/${nl}[[:space
   -e "s/\"([^\"' ;&|]*)\"/\\1/g" -e "s/'([^\"' ;&|]*)'/\\1/g" \
   -e '/SH +-[A-Z]*C |EVAL |[$][(]|`/b unsure' \
   -e "/^([^\"']|\"[^\"]*\"|'[^']*')*\$/!b unsure" -e "s/\"[^\"]*\"|'[^']*'/TEXT/g" -e 'b done' \
-  -e ':unsure' -e 's/[;&|]/ /g' -e '/BUNDLE[[:space:]].*DEPLOY/s/$/ BUNDLE DEPLOY/' \
+  -e ':unsure' -e 's/[0-9&]*>+&?[0-9-]*/ /g' -e 's/[;&|]/ /g' -e '/BUNDLE[[:space:]](.*[^A-Z_])?DEPLOY(MENT[[:space:]]|[^A-Z_]|$)/s/$/ BUNDLE DEPLOY/' \
   -e ':done' -e "s/[\"']//g" -e 's/[0-9&]*>+&?[0-9-]*/ /g' | tr ';&|\t\r' '\n\n\n  ' | tr -s ' ')
 printf '%s' "$tidy" | grep -Eq 'DATABRICKS.*(DELETE|DESTROY)' && refuse RULE-CLI-DELETE "databricks delete or destroy"
 # Prod deploy: a target flag anywhere in the deploy command, or a target variable set anywhere in the call.
