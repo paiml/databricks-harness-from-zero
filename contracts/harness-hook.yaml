@@ -10,6 +10,7 @@ metadata:
     - The guard reads text and does not run it. A target or word held in a variable, a command substitution, brace expansion, an alias or a script file is not seen.
     - A prod target set outside the call is not seen, such as a variable exported before the session or a changed default in databricks.yml.
     - A deploy whose quoted value holds a line break before the prod target is not seen. Nor is one that has backslash-escaped spaces in a flag value before the word deploy, except a single one in the form --var=a=b\ c, or a redirection to a file between the target flag and prod.
+    - A redirection to a file between bundle and deploy, such as databricks bundle >x.log deploy -t prod, hides the deploy, unless the line has one of the signs listed below. A typed \t or \n in place of a space inside $'...' can hide it too, such as one just before deploy.
     - A quoted deploy that another program runs, such as ssh, is not seen unless it is typed as bundle deploy -t prod.
     - The prod target check is for bundle deploy, and it refuses bundle deployment in the same way. Other commands that take a target, such as bundle run, are not meant to be refused.
     - MCP tools reach the guard only when their full name holds sql in lower case. SQL sent through any other MCP tool is not checked.
@@ -20,7 +21,7 @@ metadata:
     - Also refused though safe is rsync --delete, a backslash, and a next line that starts with from_here/.
     - Also refused though safe is a dev deploy that names prod elsewhere, in a comment such as never -e prod, in a target variable, or in another command on a line with an unpaired quote, sh -c, eval, a backtick or a $( substitution.
     - Also refused though safe is text that quotes a prod deploy over several lines or on such a line, or that holds bundle deploy -t prod as typed.
-    - Also refused though safe is a prod validate, summary or run on a line with one of those signs that also holds the word deploy, such as bundle validate -t prod with the comment don't deploy. Words such as deployed or deploy_date do not count, but deploy-dev does.
+    - Also refused though safe is a prod validate, summary or run on a line with one of those signs that also holds the word deploy, such as bundle validate -t prod with the comment don't deploy. Words such as deployed or deploy_date do not count, but deploy-dev does, and so does deployment before a space, as in bundle summary -t prod with the comment view deployment status, don't change anything.
     - Also refused though safe is text that only mentions split SQL, such as a commit message that holds DELETE/*comment*/FROM.
 equations:
   refuse:
