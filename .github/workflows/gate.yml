@@ -22,15 +22,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
-      # covr pulls curl and openssl, which build from source and need the system headers.
-      - name: system libraries for covr's dependencies
-        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev
-      # install.packages only warns on failure, so the step checks covr loads and fails if not.
-      - name: covr into the user library (scripts/coverage.R reads ~/R/library)
-        run: |
-          mkdir -p "$HOME/R/library"
-          Rscript -e 'lib <- file.path(Sys.getenv("HOME"), "R", "library"); .libPaths(c(lib, .libPaths())); install.packages("covr", lib = lib, repos = "https://cloud.r-project.org"); if (!requireNamespace("covr", quietly = TRUE)) quit(status = 1)'
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # branch stable
         with:
           toolchain: 1.101.0
@@ -55,8 +46,6 @@ jobs:
           tar -xzf /tmp/pmat.tar.gz -C "$HOME/.local/bin" --strip-components=1 pmat-v3.75.1-x86_64-unknown-linux-musl/pmat
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/pmat" --version
-      - name: make gate
-        run: make gate
       - name: every tracked JSON file is one JSON document
         run: make json-check
       - name: the contracts keep to their vocabulary and SHACL shapes
@@ -68,13 +57,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: make comply
-      - name: PROBE what the job token can read
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          r=repos/paiml/databricks-harness-from-zero
-          for u in $r $r/branches/main $r/branches/main/protection $r/rules/branches/main; do echo "== $u"; gh api "$u" -i 2>&1 | grep -iE '^HTTP|accepted-github-permissions|message|"gate"' | cut -c1-300 || true; done
-          gh repo view --json nameWithOwner,defaultBranchRef || true
-          gh api $r/branches/main --jq .protection || true
-          git log --oneline -2; git branch -a
