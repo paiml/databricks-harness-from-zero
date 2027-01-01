@@ -1,6 +1,6 @@
 -- Databricks notebook source
 -- Stage unit for the W4 capture: one stage, one query, the same aggregate as src/sql/daily_totals.sql.
--- Save this notebook twice with a change in the comment above, so Revision History holds two revisions.
+-- Save a version, add a filter to the query, save again: the version history holds both versions and compares them.
 
 -- COMMAND ----------
 
