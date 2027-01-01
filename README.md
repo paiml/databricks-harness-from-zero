@@ -1,6 +1,6 @@
 # databricks-harness-from-zero
 
-Demo repo for the Coursera course **Claude Code Harness Engineering for Databricks**.
+Demo repo for the course **Claude Code Harness Engineering for Databricks**.
 
 The app is a small orders summary over a CC0 fixture (`fixtures/orders.csv`). It is
 written in base R and SQL, and it runs offline: no Databricks account is needed for the
