@@ -7,21 +7,23 @@ metadata:
   references:
     - .claude/hooks/pre_tool_use_guard.sh
   known_limits:
-    - The guard reads text and does not run it. A target or word held in a variable, a command substitution, an alias or a script file is not seen.
+    - The guard reads text and does not run it. A target or word held in a variable, a command substitution, brace expansion, an alias or a script file is not seen.
     - A prod target set outside the call is not seen, such as a variable exported before the session or a changed default in databricks.yml.
+    - A deploy whose quoted value holds a line break before the prod target is not seen. Nor is a deploy in quotes, unless sh -c, eval or a substitution runs it.
     - Only bundle deploy is checked for the prod target. Other commands that take a target, such as bundle run, are not.
     - MCP tools reach the guard only when their full name holds sql in lower case. SQL sent through any other MCP tool is not checked.
-    - DELETE split by a nested comment, and a SQL word split by quotes, are not seen. Other write statements are matched only as typed on one line.
-    - It can refuse a safe call. A prod target variable set anywhere in a call that also deploys is refused, even when the deploy names dev.
+    - A SQL word split by quotes or written with a unicode escape is not seen. A DROP split from the next word is seen only for the object types the script lists.
+    - Other write statements, such as INSERT or CREATE TABLE, are matched only as typed on one line.
+    - It can refuse a safe call. Examples are a message that breaks the line between delete and from, a message over several lines that quotes a prod deploy, a plain bundle deploy -t prod in any text, and a prod target variable in a call that deploys to dev.
 equations:
   refuse:
-    formula: guard(call) = 2 when call matches a refused pattern or is not a JSON object, else 0
+    formula: guard(call) = 2 when call matches a refused pattern, is not one JSON object or is over the size limit, or when a tool the guard needs is missing, else 0
     domain: call, one PreToolUse event as JSON on stdin
     codomain: exit code in {0, 2}
     invariants:
-      - a bundle deploy is refused when its own text names the prod target by flag or by target variable
-      - a DROP or DELETE FROM statement is refused, also when a comment or a line break splits it
-      - input that is not JSON, or not a JSON object, is refused
+      - a bundle deploy is refused when its text names the prod target in a form FALSIFY-HOOK-001 lists
+      - a DROP or DELETE FROM statement is refused, also when comments, line breaks or backslashes split it, in the forms FALSIFY-HOOK-002 lists
+      - input that is not one JSON object, or has over 200000 bytes of text to check, is refused, and so is every call when cat, jq, grep, tr or sed is missing
 proof_obligations:
   - id: HOOK-INV-001
     type: invariant
@@ -35,22 +37,22 @@ proof_obligations:
     applies_to: refuse
   - id: HOOK-PRE-003
     type: precondition
-    property: Input that is not a JSON object is refused (fail closed)
-    formal: not json_object(input) implies guard(input) = 2
+    property: Input the guard cannot check is refused (fail closed)
+    formal: not json_object(input) or size(text(input)) > 200000 or tool_missing implies guard(input) = 2
     applies_to: refuse
 falsification_tests:
   - id: FALSIFY-HOOK-001
-    rule: Prod deploy refused for -t, -e, --target and --environment before or after bundle and deploy, with a space, an equals sign, quotes, tabs or line breaks, and for DATABRICKS_BUNDLE_TARGET or DATABRICKS_BUNDLE_ENV set in the call
-    prediction: each listed prod form exits 2, and a dev deploy, a prod validate and text that only mentions production exit 0
+    rule: Prod deploy refused for -t, -e, --target and --environment before or after bundle and deploy, with a space, an equals sign, quotes, tabs, line breaks, a redirection or a quoted value in between, and for DATABRICKS_BUNDLE_TARGET or DATABRICKS_BUNDLE_ENV set in the call
+    prediction: each tested prod form exits 2, and a dev deploy, a prod validate and a quoted mention on one line exit 0
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-001
     if_fails: A prod deploy runs from a session
   - id: FALSIFY-HOOK-002
     rule: DROP and DELETE FROM refused in Bash and in MCP tools with sql in their name
-    prediction: DROP TABLE or DELETE FROM exits 2, also split by a comment or a line break, and settings.json sends those tools to the guard
+    prediction: DROP TABLE or DELETE FROM exits 2, also split by comments, line breaks or a backslash and next to a glob such as raw/*.csv, and settings.json sends those tools to the guard
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-002
     if_fails: Destructive SQL reaches the sandbox table
   - id: FALSIFY-HOOK-003
-    rule: Non-JSON input refused
-    prediction: a raw SQL string that is not JSON exits 2, and so does a JSON array
+    rule: Input the guard cannot check is refused, and large input is answered in time
+    prediction: a raw SQL string, a JSON array, two JSON values, 800000 bytes of text and a missing tool each exit 2, and 100000 bytes of safe text exit 0 within 5 seconds
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-003
     if_fails: The guard passes input it cannot read

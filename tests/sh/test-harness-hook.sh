@@ -35,6 +35,16 @@ bash_call 'DELETE -- old rows\nFROM x' 2
 bash_call 'DROP--x\nTABLE x' 2
 bash_call 'databricks api post /api/2.0/sql/statements --json "{\\"statement\\": \\"DROP\\\\nTABLE x\\"}"' 2
 expect '{"tool_name":"mcp__dbsql__execute_sql","tool_input":{"query":"DROP\nTABLE x"}}' 2
+bash_call 'DELETE \\\nFROM x' 2
+bash_call "SELECT * FROM read_files('raw/*.csv');\nDROP\nTABLE x; /* done */" 2
+bash_call 'SELECT 1; -- files in raw/*\nDELETE\nFROM x; /* done */' 2
+bash_call 'DELETE /* a /* b */ c */ FROM x' 2
+bash_call "curl -d '{\"statement\": \"DELETE -- old\\\\\\\\nFROM x\"}'" 2
+bash_call 'DROP SHARE x' 2
+bash_call 'INSERT INTO x VALUES (1)' 2
+bash_call 'CREATE TABLE x (a INT)' 2
+bash_call 'git stash drop\ngit status' 0
+bash_call 'find . -not -path "*/drop/*" -not -path "*/target/*"' 0
 bash_call 'SELECT day -- by day\nFROM sales.orders' 0
 bash_call 'SELECT dropped,\n  deleted_from\nFROM x' 0
 bash_call 'sudo apt-get update\nls' 0
@@ -76,8 +86,17 @@ bash_call 'env DATABRICKS_BUNDLE_TARGET="prod" databricks bundle deploy' 2
 bash_call 'export DATABRICKS_BUNDLE_TARGET=prod\ndatabricks bundle deploy' 2
 bash_call '/usr/local/bin/databricks bundle -t prod deploy' 2
 bash_call "sh -c 'databricks bundle -t prod deploy'" 2
+bash_call 'eval "databricks bundle -t prod deploy"' 2
 bash_call 'cd app && databricks -t prod bundle deploy # release' 2
 bash_call 'databricks \\\n  bundle destroy -t dev' 2
+bash_call 'databricks bundle deploy 2>&1 -e prod' 2
+bash_call 'databricks bundle deploy --var="a=b;c&d|e" -e prod' 2
+bash_call 'databricks bundle --var="a=big nightly run" -t prod deploy' 2
+bash_call 'DATABRICKS_BUNDLE_TARGET=prod databricks bundle --var="a=big nightly run" deploy' 2
+bash_call "databricks bundle deploy -t \$'prod'" 2
+bash_call "echo \"don't\" && databricks -t prod bundle deploy --var='a=b c'" 2
+bash_call "# don't wait\ndatabricks -t prod bundle deploy # it's fine" 2
+bash_call 'out="$(databricks -t prod bundle deploy)"' 2
 # Safe commands still pass.
 bash_call 'databricks bundle deploy' 0
 bash_call 'databricks bundle -t dev deploy \\\n  --auto-approve' 0
@@ -90,8 +109,39 @@ bash_call 'databricks bundle deploy -t dev | grep -e prod' 0
 bash_call 'databricks bundle deploy -t dev > prod' 0
 bash_call 'git commit -m "Say when we deploy to production"' 0
 bash_call 'git add prod && cat prod' 0
+bash_call 'git commit -m "Refuse databricks bundle -t prod deploy"' 0
+bash_call 'grep -rn "bundle -t prod deploy" tests/' 0
+# Only the checks of the text as typed refuse these. A mention of the plain spelling is refused, as it always was.
+bash_call 'git commit -m "Refuse databricks bundle deploy -t prod"' 2
+bash_call "databricks api post /api/2.1/jobs --json '{\"note\": \"delete it\"}'" 2
 # FALSIFY-HOOK-003
 expect 'DROP TABLE sales.orders' 2
 expect '["DROP TABLE sales.orders"]' 2
+expect '["DROP TABLE x"] {}' 2
+expect '{"tool_name":1,"tool_input":{"query":"DROP TABLE x"}}' 2
+# Large input: answered fast below the size limit, refused above it. Written files are not scanned, so they have no limit.
+big() { { printf '%s ' "$2"; yes "$3" | head -c "$4"; } | jq -cRs --arg t "$1" '{tool_name: $t, tool_input: {command: .}}' > "$tmp/big.json"; }
+expect_big() {
+  n=$((n + 1)); start=$(date +%s)
+  if sh "$hook" < "$tmp/big.json" > /dev/null 2>&1; then rc=0; else rc=$?; fi
+  secs=$(( $(date +%s) - start ))
+  if [ "$rc" -ne "$1" ] || [ "$secs" -gt 5 ]; then fail=$((fail + 1)); echo "FAIL: large input $2: exit $rc in $secs s, expected $1 within 5 s"; fi
+}
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
+big Bash 'ls' 'a b "c d" \' 100000; expect_big 0 'of quotes and spaces'
+big Bash 'ls' 'delete /* -- drop' 100000; expect_big 0 'of open comments'
+big Bash 'ls' 'a b' 800000; expect_big 2 'over the limit'
+big Write 'notes' 'a b' 800000; expect_big 0 'in a written file'
+# A missing tool refuses every call. The first round has all tools and must pass.
+safe='{"tool_name":"Bash","tool_input":{"command":"ls"}}'
+shell=$(command -v sh)
+for gone in none cat jq grep tr sed; do
+  n=$((n + 1)); mkdir "$tmp/$gone"; want=2
+  for tool in cat jq grep tr sed date head; do [ "$tool" = "$gone" ] || ln -s "$(command -v "$tool")" "$tmp/$gone/$tool"; done
+  [ "$gone" = none ] && want=0
+  if printf '%s' "$safe" | PATH="$tmp/$gone" "$shell" "$hook" > /dev/null 2>&1; then rc=0; else rc=$?; fi
+  if [ "$rc" -ne "$want" ]; then fail=$((fail + 1)); echo "FAIL: exit $rc with $gone missing, expected $want"; fi
+done
 [ "$fail" -eq 0 ] || exit 1
 echo "hook OK: $n of $n cases exit as expected"
