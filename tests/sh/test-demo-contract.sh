@@ -3,6 +3,11 @@
 # The evidence is watched, not read: in a copy of the repo each file, or its result, is broken, and the cited test
 # must notice. Then faults are planted, and each must be refused. Run from the repo root.
 set -u
+# A cited test that runs the suite would start this test again, without end.
+[ -z "${DEMO_CONTRACT_RUNNING:-}" ] || { echo "FAIL: the demo contract test was started from inside itself"; exit 1; }
+export DEMO_CONTRACT_RUNNING=1
+REAL_DUCKDB=$(command -v duckdb) || { echo "FAIL: duckdb is not installed"; exit 1; }
+! grep -q DEMO_MARK "$REAL_DUCKDB" || { echo "FAIL: $REAL_DUCKDB is the stand-in of this test"; exit 1; }
 fail=0
 bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
 list=contracts/demos/lesson-demos.json
@@ -11,11 +16,11 @@ printed=tests/c6/terminal_expected.txt
 lessons="1.1.3 1.1.5 1.2.3 1.2.4 1.2.5 1.3.3 1.3.4 1.3.5 2.1.3 2.1.5 2.2.3 2.2.4 3.1.4 3.1.5 3.2.3 3.2.5"
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
+trap 'exit 1' INT TERM
 tree=$tmp/tree
 mkdir "$tmp/bin" "$tmp/seen" && cp -R . "$tree" || exit 1
 
 # A duckdb that gives a wrong answer, and leaves a mark, when its input ends with the file $DEMO_SQL.
-REAL_DUCKDB=$(command -v duckdb) || { echo "FAIL: duckdb is not installed"; exit 1; }
 export REAL_DUCKDB
 cat > "$tmp/bin/duckdb" <<'STUB'
 #!/bin/sh
@@ -47,6 +52,8 @@ with_broken() {
   return "$rc"
 }
 notices_file() { ! with_broken "$1" passes "$2"; }
+# The test must fail, and for this demo: another demo may read the same file.
+notices_demo() { ! with_broken "$2" passes "$3" && grep -q "^FAIL: $1: " "$tmp/out"; }
 notices_result() {
   rm -f "$tmp/mark"
   if PATH="$tmp/bin:$PATH" DEMO_SQL="$tree/$1" DEMO_MARK="$tmp/mark" passes "$2"; then return 1; fi
@@ -85,12 +92,13 @@ section() { awk -v l="### $1 " 'index($0, l) == 1 { on = 1; next } /^##/ { on = 
 
 # problems LIST GUIDE [LESSON]: one line per problem. With LESSON, only that demo is looked at in depth.
 problems() {
+  [ "$(jq -s length "$1" 2>/dev/null)" = 1 ] || { echo "the list is not one JSON document"; return; }
   # A key given twice, or any other form than the one jq writes, could hide an entry.
   jq . "$1" 2>/dev/null | cmp -s - "$1" || echo "the list is not in the form jq writes"
   jq -e '(keys - ["run_on_databricks"] | sort) == (["terminal_output_compared", "sql_checked_in_duckdb", "page_steps_not_run", "terminal_output_not_compared"] | sort)
     and ([del(.run_on_databricks)[][] | (keys - ["not_checked"] == ["file", "guide", "lesson", "test"]) and all(.[]; type == "string" and test("^[^|\\n]*[^|\\s]$"))] | all)' "$1" > /dev/null 2>&1 \
+    && jq -r 'del(.run_on_databricks) | to_entries[] | .key as $group | .value[] | [.lesson, .guide, .file, .test, $group, .not_checked // ""] | join("|")' "$1" > "$tmp/demos" \
     || { echo "an entry or a group has a missing, unknown or empty field"; return; }
-  jq -r 'del(.run_on_databricks) | to_entries[] | .key as $group | .value[] | [.lesson, .guide, .file, .test, $group, .not_checked // ""] | join("|")' "$1" > "$tmp/demos"
 # FALSIFY-DEMO-004
   jq -e '.run_on_databricks == false' "$1" > /dev/null || echo "the list does not say run_on_databricks: false"
   grep -qF '**Not run on Databricks yet.**' "$2" || echo "the guide does not say it was not run on Databricks"
@@ -108,7 +116,8 @@ problems() {
     grep -qxF "### $title" "$2" || echo "$l: no guide section [$title]"
     case $file in /*|*..*) echo "$l: [$file] is outside the repo"; continue ;; esac
     [ -f "$file" ] || { echo "$l: no file [$file]"; continue; }
-    case $test in tests/sh/test-demo-contract.sh|tests/sh/test-contract.sh) echo "$l: $test cannot back a demo"; continue ;; esac
+    case $test in */test-demo-contract.sh|*/test-contract.sh|tests/sh/test-*/*) ok=no ;; tests/sh/test-*.sh) ok=yes ;; *) ok=no ;; esac
+    [ "$ok" = yes ] || { echo "$l: $test cannot back a demo"; continue; }
     [ -f "$test" ] || { echo "$l: no test [$test]"; continue; }
 # FALSIFY-DEMO-003
     want=$(group_of "$l" "$2")
@@ -117,9 +126,11 @@ problems() {
     if [ "$group" = terminal_output_compared ]; then
       once notices_output "$l" "$test" || echo "$l: $test does not compare its output"
       once command_reads "$l" "$file" || echo "$l: its command does not depend on $file"
+      once notices_demo "$l" "$file" "$test" || echo "$l: $test does not fail for this demo when $file is broken"
+      case $l$unchecked in 3.2.5*stand-in*) ;; 3.2.5*) echo "$l: not_checked does not name the stand-in" ;; esac
     else
       [ -n "$unchecked" ] || echo "$l: not_checked is missing"
-      section "$l" "$2" | grep -qF "$(basename "$file")" || echo "$l: its guide section does not name $file"
+      section "$l" "$2" | grep -qwF "$(basename "$file")" || echo "$l: its guide section does not name $file"
       if [ "$group" = sql_checked_in_duckdb ]; then
         once notices_result "$file" "$test" || echo "$l: $test does not check the result of $file in duckdb"
       else
@@ -147,6 +158,7 @@ set_field() { in_list "$1" "$2" "(.[] | arrays | .[] | select(.lesson == \"$2\")
 move() { in_list "$1" "$2" "(.[] | arrays | .[] | select(.lesson == \"$2\")) as \$d | del(.[] | arrays | .[] | select(.lesson == \"$2\")) | .$3 += [\$d + {not_checked: \"Nothing.\"}]"; }
 in_guide() { sed "$3" "$guide" > "$tmp/guide"; refuse "$1" "$2"; }
 
+{ echo '[]'; cat "$list"; } > "$tmp/list"; refuse 'not one JSON document' 1.2.3
 in_list 'demo 2.1.3 is listed 0 times' 2.1.3 'del(.[] | arrays | .[] | select(.lesson == "2.1.3"))'
 in_list 'demo 1.1.3 is listed 2 times' 1.1.3 '.page_steps_not_run += [.page_steps_not_run[0]]'
 in_list '17 demos listed' 9.9.9 '.page_steps_not_run += [.page_steps_not_run[0] + {lesson: "9.9.9"}]'
@@ -167,11 +179,15 @@ in_guide 'no guide section [1.2.5 Read before you write]' 1.2.5 's/^### 1.2.5 .*
 set_field 'is for another demo' 1.2.4 'guide: "1.3.4 One stage, one test"'
 set_field 'no file [notebooks/gone.sql]' 1.2.3 'file: "notebooks/gone.sql"'
 set_field 'is outside the repo' 1.2.3 'file: "../README.md"'
-set_field 'no test [tests/sh/gone.sh]' 1.2.3 'test: "tests/sh/gone.sh"'
+set_field 'no test [tests/sh/test-gone.sh]' 1.2.3 'test: "tests/sh/test-gone.sh"'
 set_field 'cannot back a demo' 1.2.3 'test: "tests/sh/test-demo-contract.sh"'
+set_field 'cannot back a demo' 1.1.3 'test: "./tests/sh/test-contract.sh"'
+set_field 'cannot back a demo' 1.1.3 'test: ".claude/hooks/stop_suite.sh"'
+set_field 'does not name the stand-in' 3.2.5 'not_checked: "Nothing."'
 # An existing but wrong file or test.
 set_field 'its command does not depend on LICENSE' 1.2.4 'file: "LICENSE"'
 set_field 'its guide section does not name LICENSE' 1.2.3 'file: "LICENSE"'
+set_field 'its guide section does not name lab/c6/lab2/starter/heldout.sql' 3.1.4 'file: "lab/c6/lab2/starter/heldout.sql"'
 set_field 'test-permissions.sh does not compare its output' 1.2.4 'test: "tests/sh/test-permissions.sh"'
 set_field 'test-c6-labs.sh does not notice when notebooks/c6_grants.sql is broken' 1.2.3 'test: "tests/sh/test-c6-labs.sh"'
 set_field 'test-c6-lab1.sh does not check the result of src/sql/daily_totals.sql' 1.2.5 'test: "tests/sh/test-c6-lab1.sh"'
@@ -198,6 +214,17 @@ in_tree 'does not check the result of notebooks/c6_heldout.sql' 3.1.4 $labs '/^o
 in_tree 'does not check the result of notebooks/c6_season_drift.sql' 3.2.3 $labs '/^out=.*c6_season_drift.sql .*lab3_expected/,/^fi/s/^/# /'
 in_tree 'does not check the result of src/sql/daily_totals.sql' 1.2.5 tests/sh/test-c6-demos.sh 's|^for f in src/sql/daily_totals.sql|# src/sql/daily_totals.sql\nfor f in|'
 in_tree 'fails before anything is broken' 1.2.3 tests/sh/test-c6-demos.sh '2i exit 1'
+in_tree 'fails before anything is broken' 1.1.3 databricks.yml 's/default: true/# &/'
+# A test that prints the stored output and runs no command, then one that fakes a command whose file 2.1.5 reads too.
+{ echo "cat > \"\$tmp/terminal.txt\" <<'STORED'"; cat "$printed"; echo STORED; } > "$tmp/fake"
+in_tree 'does not fail for this demo when .claude/settings.json is broken' 1.2.4 tests/sh/test-c6-demos.sh "/^# Terminal demos/r $tmp/fake
+  /^while IFS/,/^LIST\$/d"
+in_tree 'does not fail for this demo when .claude/hooks/pre_tool_use_guard.sh is broken' 2.2.4 tests/sh/test-c6-demos.sh \
+  's/^  out=.*sh -c .*/  if [ $lesson = 2.2.4 ]; then out="hook OK: 22 of 22 cases exit as expected"; rc=0; else out=$(sh -c "$cmd" 2>\&1); rc=$?; fi/'
+# The first lines alone, so that a lost guard cannot start a loop here.
+first_lines() { sed '/^tmp=/,$d' tests/sh/test-demo-contract.sh | "$@"; }
+first_lines sh | grep -q 'started from inside itself' || bad "a nested run is not refused"
+first_lines env -u DEMO_CONTRACT_RUNNING PATH="$tmp/bin:$PATH" sh | grep -q 'is the stand-in' || bad "the stand-in is taken for duckdb"
 
 [ "$fail" -eq 0 ] || { echo "demo contract: $fail failure(s)"; exit 1; }
 echo "demo contract OK: 16 demos, each once, each in the group its test earns; $planted planted faults refused"
