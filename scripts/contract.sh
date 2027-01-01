@@ -8,7 +8,7 @@ for c in contracts/*.yaml; do
   [ -e "$c" ] || continue
   found=1
   pv validate "$c" > /dev/null
-  for id in $(sed -n 's/^- id: \(FALSIFY-[A-Z0-9-]*\)$/\1/p' "$c"); do
+  for id in $(sed -n 's/^ *- id: \(FALSIFY-[A-Z0-9-]*\)$/\1/p' "$c"); do
     grep -rqx "# $id" tests || { echo "contract: $id in $c has no test under tests/" >&2; exit 1; }
   done
   echo "contract OK: $c"

@@ -1,0 +1,12 @@
+# Settings for `pmat comply check`.
+comply:
+  checks:
+    # CB-1701 wants `cargo deny` and a deny.toml. Both are for Rust, and this repo has no Rust.
+    # With this check off, nothing checks the dependencies for known security holes or for licences:
+    # not the R package covr, and not the tools the gate installs (pv, duckdb, jq). Someone has to look by hand.
+    cb-1701:
+      enabled: false
+  thresholds:
+    # Keep this line. Without it pmat 3.75.1 uses L0, and then CB-1308 passes whatever the contracts hold.
+    # L3: each contract with equations has falsification tests.
+    min_verification_level: "L3"

@@ -2,3 +2,4 @@ target/
 .databricks/
 .claude/refusals.log
 *.Rhistory
+.pv/
