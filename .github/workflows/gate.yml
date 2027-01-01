@@ -1,8 +1,8 @@
 # The merge gate. Branch protection requires the status named `gate`.
 # It runs `make gate`: R parse check, lint, every test (hook, lab and report suites included),
 # the contract receipt (pv validate), and 100 percent covr line coverage.
-# Then three steps of their own: the JSON files, the SHACL shapes of the contracts, and a test that plants a fault
-# for each of the two. A step that fails fails the job.
+# Then four steps of their own: the JSON files, the SHACL shapes of the contracts, a test that plants a fault for
+# each new check, and `pmat comply check`. A step that fails fails the job.
 name: gate
 
 on:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # Full history: pv compares contracts.nt with origin/main.
+      # Every branch and the full history: pv compares contracts.nt with origin/main, comply reads the commits.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -46,6 +46,15 @@ jobs:
           echo "fc9145affabca627431e73ddaf6b8117e5c192692480c13886f227be202d5d15  /tmp/duckdb.zip" | sha256sum -c -
           sudo unzip -o /tmp/duckdb.zip duckdb -d /usr/local/bin
           duckdb --version
+      # A release binary, checked against the digest GitHub publishes for it.
+      - name: install pmat (exact version, checksum verified)
+        run: |
+          curl -fsSL -o /tmp/pmat.tar.gz https://github.com/paiml/paiml-mcp-agent-toolkit/releases/download/v3.75.1/pmat-v3.75.1-x86_64-unknown-linux-musl.tar.gz
+          echo "e9a036fbe907ee387a3650e41515964b054dd4a66c9ca32b99ffca09d254bbe0  /tmp/pmat.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/pmat.tar.gz -C "$HOME/.local/bin" --strip-components=1 pmat-v3.75.1-x86_64-unknown-linux-musl/pmat
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/pmat" --version
       - name: make gate
         run: make gate
       - name: every tracked JSON file is one JSON document
@@ -54,3 +63,8 @@ jobs:
         run: make contract-shapes
       - name: each new check fails on a planted fault
         run: make test-ci-checks
+      # CB-2100 reads on GitHub which checks are required. The token is the job's own, with the read access above.
+      - name: pmat comply check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make comply
