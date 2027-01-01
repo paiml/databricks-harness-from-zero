@@ -81,7 +81,8 @@ case "$*" in
     printf '%s\n' 'Name: databricks_harness_from_zero' 'Target: dev' 'Workspace:' '  User: someone@example.com' "  Path: $root" ''
     case ${FINDING:-} in
       '') echo 'Validation OK!' ;;
-      *) printf '%s\n' "$FINDING: unknown field: colour" '  in databricks.yml:3:3' "  at $root" >&2; echo "Found 1 $FINDING" ;;
+      Warning) printf '%s\n' 'Warning: unknown field: colour' '  in databricks.yml:3:3' >&2; echo 'Found 1 warning' ;;
+      Error) echo "Error: unable to create directory at $root" >&2 ;;  # as version 1.34.0 prints it, with the path
     esac ;;
   'bundle deploy -t dev') echo "Bundle \"databricks_harness_from_zero\" path: $root" >&2; deployed ;;
   'bundle deploy -t dev -o json') deployed ;;
@@ -104,6 +105,8 @@ on_camera() {
 want='Name: databricks_harness_from_zero
 Target: dev
 Workspace:
+  User: <you>
+  Path: /Workspace/Users/<you>/.bundle/databricks_harness_from_zero/dev
 
 Validation OK!
 Files: 0 uploaded, 0 deleted
@@ -112,13 +115,16 @@ Resources: 0 created, 0 changed, 0 deleted, 0 unchanged
 got=$(on_camera "$guide")
 [ "$got" = "$want" ] || bad "1.1.3 would show [$got]"
 # A warning or an error of validate is shown, and still no user name.
-for finding in Warning Error; do
+while IFS='|' read -r finding line; do
   got=$(FINDING=$finding on_camera "$guide")
-  for line in "$finding: unknown field: colour" '  in databricks.yml:3:3' "Found 1 $finding"; do
-    printf '%s\n' "$got" | grep -qxF "$line" || bad "1.1.3 hides a line of validate: $line"
-  done
+  printf '%s\n' "$got" | grep -qxF "$line" || bad "1.1.3 hides a line of validate: $line"
   case $got in *@*) bad "1.1.3 shows a user name beside the $finding of validate" ;; esac
-done
+done <<'LIST'
+Warning|Warning: unknown field: colour
+Warning|  in databricks.yml:3:3
+Warning|Found 1 warning
+Error|Error: unable to create directory at /Workspace/Users/<you>/.bundle/databricks_harness_from_zero/dev
+LIST
 # refuse_guide WHAT SED-SCRIPT: the changed guide must show WHAT.
 refuse_guide() {
   sed "$2" "$guide" > "$tmp/guide"; cmp -s "$guide" "$tmp/guide" && bad "planting [$1] in the guide changed nothing"

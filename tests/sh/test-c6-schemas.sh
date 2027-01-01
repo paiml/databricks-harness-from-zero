@@ -4,9 +4,14 @@
 #   CREATE SCHEMA IF NOT EXISTS, CREATE VOLUME IF NOT EXISTS, CREATE OR REPLACE TABLE ... AS SELECT, SHOW GRANTS ON TABLE,
 #   and GRANT or REVOKE of SELECT ON TABLE for `account users`, each on harness_sales or harness_soccer.
 # A read starts with SELECT or WITH and holds no word that writes. What could hide a statement from this test is refused:
-# a MAGIC line, a block comment, and a -- after a quote. It does not run the SQL and does not look inside functions.
-# The old names, sales and soccer_lab, are refused as schema names in every file a learner runs, reads or types for C6, in any
-# letter case and with or without backticks. Then faults are planted in a copy, and each must be refused. Run from the repo root.
+# a MAGIC line, a block comment, and a -- after a quote on the same line. It also refuses some ordinary reads: one with a word
+# that writes in a text, such as 'insert', and one with the function replace().
+# The old names are refused in every file a learner runs, reads or types for C6, in any letter case, with or without backticks:
+#   soccer_lab anywhere as a word; sales before a dot or a slash, after workspace and a dot, and after SCHEMA or DATABASE, with
+#   or without IF EXISTS or IF NOT EXISTS; and USE sales or IN sales when a semicolon follows.
+# Not caught: a statement hidden by a text over two lines whose second line starts with --; what a function does; an old name
+# on another line than the word before it; and the word sales in prose. The SQL is not run.
+# Then faults are planted in a copy, and each must be refused. Run from the repo root.
 set -u
 fail=0
 bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
@@ -23,7 +28,7 @@ writes='insert|overwrite|update|delete|merge|copy|create|replace|alter|drop|undr
 # problems ROOT: one line per problem in the files under ROOT.
 problems() {
   (cd "$1" && find notebooks src lab docs fixtures scripts contracts tests/c6 CLAUDE.md -type f) | while IFS= read -r f; do
-    tr -d '`' < "$1/$f" | grep -inE '(^|[^a-z0-9_])(soccer_lab([^a-z0-9_]|$)|sales *[./]|workspace *[.] *sales([^a-z0-9_]|$)|schema (if not exists )?sales([^a-z0-9_]|$))' \
+    tr -d '`' < "$1/$f" | grep -inE '(^|[^a-z0-9_])(soccer_lab([^a-z0-9_]|$)|sales *[./]|workspace *[.] *sales([^a-z0-9_]|$)|(schema|database) +(if +(not +)?exists +)?sales([^a-z0-9_]|$)|(use|in) +sales *;)' \
       | sed "s|^|old schema name: $f:|"
   done
   find "$1/notebooks" "$1/src" "$1/lab" -name '*.sql' | while IFS= read -r f; do
@@ -85,6 +90,12 @@ refuse $setup '/* -- */ DROP SCHEMA main CASCADE;'
 refuse lab/c6/lab2/README.md 'Read `sales`.`orders`.'
 refuse lab/c6/lab2/README.md 'Read SALES.Orders.'
 refuse lab/c6/lab2/README.md 'Read `Soccer_Lab`.`match_clean`.'
+refuse lab/c6/lab2/README.md 'USE sales;'
+refuse lab/c6/lab2/README.md 'DROP SCHEMA IF EXISTS sales'
+refuse docs/c6/RUN-ON-DATABRICKS.md 'Run `DROP DATABASE IF EXISTS sales` first.'
+refuse docs/c6/RUN-ON-DATABRICKS.md 'CREATE  DATABASE IF NOT EXISTS `sales`'
+refuse docs/c6/RUN-ON-DATABRICKS.md 'describe database Sales'
+refuse lab/c6/lab2/README.md 'SHOW TABLES IN sales;'
 refuse lab/c6/lab2/README.md 'Look in `workspace`.`sales` for it.'
 
 [ "$fail" -eq 0 ] || { echo "c6 schemas: $fail failure(s)"; exit 1; }

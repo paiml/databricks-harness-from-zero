@@ -120,8 +120,11 @@ problems() {
     file=$(awk -F'|' -v l="$l" '$1 == l { print $3; exit }' "$tmp/demos")
     if [ -z "$file" ]; then echo "$l: a run is listed, and no demo"
     elif ! git -C "$repo" cat-file -e "$commit^{commit}" 2>/dev/null; then echo "$l: commit $commit is not in this clone; fetch the full history (git fetch --unshallow)"
-    elif [ "$(git -C "$repo" show "$commit:$file" 2>/dev/null | sha256sum | cut -c1-64)" != "$sum" ]; then
-      echo "$l: $file at commit $(printf %.7s "$commit") is not the text that was run"
+    elif ! git -C "$repo" show "$commit:$file" > "$tmp/at_commit" 2>/dev/null; then echo "$l: $file is not in commit $(printf %.7s "$commit")"
+    else
+      [ "$(sha256sum < "$tmp/at_commit" | cut -c1-64)" = "$sum" ] || echo "$l: $file at commit $(printf %.7s "$commit") is not the text that was run"
+      made=$(TZ=UTC0 git -C "$repo" show -s --date=format-local:%Y-%m-%d --format=%cd "$commit")
+      [ "$(printf '%s\n' "$made" "$day" | sort | head -n 1)" = "$made" ] || echo "$l: the run of $day is older than its commit $(printf %.7s "$commit"), made on $made UTC"
     fi
     sed -n '/^## Demos in the browser/,/^## Demos in the terminal/p' "$2" | grep -q "^### $l " || echo "$l: a run is listed, and this is not a browser demo"
   done 4< "$tmp/runs"
@@ -230,6 +233,12 @@ grants=notebooks/c6_grants.sql
 cp "$tree/$grants" "$tmp/kept"; echo '-- changed after the run' >> "$tree/$grants"; edit=grants
 in_run "1.2.3: $grants at commit c25f112 is not the text that was run" "(.file_sha256 = \"$(sha256sum < "$tree/$grants" | cut -c1-64)\")"
 cp "$tmp/kept" "$tree/$grants"; edit=none
+# A commit from before the file, with the sha256 of nothing beside an empty file. Then a run from before its own commit.
+first=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+cp "$tree/$grants" "$tmp/kept"; : > "$tree/$grants"; edit=empty
+in_run "1.2.3: $grants is not in commit $(printf %.7s "$first")" "(.commit = \"$first\" | .file_sha256 = \"$(sha256sum < "$tree/$grants" | cut -c1-64)\")"
+cp "$tmp/kept" "$tree/$grants"; edit=none
+in_run '1.2.3: the run of 2026-01-01 is older than its commit c25f112' '(.date = "2026-01-01")'
 # A clone without the history cannot check a run, so it must fail and say why.
 git clone -q --depth 1 "file://$PWD" "$tmp/shallow" 2>/dev/null || bad "no shallow clone to test with"
 repo=$tmp/shallow
