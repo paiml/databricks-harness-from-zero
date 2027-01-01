@@ -39,6 +39,9 @@ LIST
 grep '^FAIL' "$tmp/terminal.txt" && fail=$((fail + 1))
 diff tests/c6/terminal_expected.txt "$tmp/terminal.txt" || bad "terminal demos differ from tests/c6/terminal_expected.txt"
 
+# The demos write to their own schemas only.
+sh tests/sh/test-c6-schemas.sh > "$tmp/schemas" || bad "$(cat "$tmp/schemas")"
+
 # Grants and secret: the notebooks run these statements and no others, letter for letter.
 code() { grep -vE '^ *(--|$)' "$1"; }
 [ "$(code notebooks/c6_grants.sql)" = 'GRANT SELECT ON TABLE sales.orders TO `account users`;
