@@ -18,7 +18,7 @@ metadata:
     - It can refuse a safe call. A line break between delete and from, or between drop and a word such as columns, is refused in any text, such as a commit message with drag and drop at a line end and Columns on the next.
     - Also refused though safe is rsync --delete, a backslash, and a next line that starts with from_here/.
     - Also refused though safe is a dev deploy that names prod elsewhere, in a comment such as never -e prod, in a target variable, or in another command on a line with an unpaired quote, sh -c, eval, a backtick or a $( substitution.
-    - Also refused though safe is text that quotes a prod deploy over several lines, or that holds bundle deploy -t prod as typed.
+    - Also refused though safe is text that quotes a prod deploy over several lines or on such a line, or that holds bundle deploy -t prod as typed.
 equations:
   refuse:
     formula: guard(call) = 2 when call matches a refused pattern, is not one JSON object or is over the size limit, or when a tool the guard needs is missing, else 0
@@ -47,7 +47,7 @@ proof_obligations:
 falsification_tests:
   - id: FALSIFY-HOOK-001
     rule: Prod deploy refused for -t, -e, --target and --environment before or after bundle and deploy, with a space, an equals sign, quotes, tabs, line breaks, a redirection or a quoted value in between, and for DATABRICKS_BUNDLE_TARGET or DATABRICKS_BUNDLE_ENV set in the call
-    prediction: each tested prod form exits 2, also on a line with an unpaired quote or a $( substitution, and a dev deploy, a prod validate and a quoted mention in a one-line git commit or grep exit 0
+    prediction: each tested prod form exits 2, also on a line with an unpaired quote or a $( substitution, and a dev deploy, a prod validate and the tested quoted mentions in a one-line git commit or grep exit 0
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-001
     if_fails: A prod deploy runs from a session
   - id: FALSIFY-HOOK-002
