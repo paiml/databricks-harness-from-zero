@@ -120,7 +120,8 @@ expect '["DROP TABLE sales.orders"]' 2
 expect '["DROP TABLE x"] {}' 2
 expect '{"tool_name":1,"tool_input":{"query":"DROP TABLE x"}}' 2
 # Large input: answered fast below the size limit, refused above it. Written files are not scanned, so they have no limit.
-big() { { printf '%s ' "$2"; yes "$3" | head -c "$4"; } | jq -cRs --arg t "$1" '{tool_name: $t, tool_input: {command: .}}' > "$tmp/big.json"; }
+# big TOOL FIRST LINE BYTES: a call whose text is FIRST, then LINE again and again, up to BYTES.
+big() { jq -cn --arg t "$1" --arg f "$2" --arg l "$3" --argjson n "$4" '{tool_name: $t, tool_input: {command: ($f + (" " + $l + "\n") * ($n / ($l | length) | ceil))[:$n]}}' > "$tmp/big.json"; }
 expect_big() {
   n=$((n + 1))
   if timeout 5 sh "$hook" < "$tmp/big.json" > /dev/null 2>&1; then rc=0; else rc=$?; fi
