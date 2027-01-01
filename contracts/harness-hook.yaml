@@ -1,50 +1,65 @@
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   kind: pattern
   created: '2026-12-03'
   author: PAIML Engineering
-  description: PreToolUse guard - refuses destructive and prod-facing tool calls, and fails closed on non-JSON input
+  description: PreToolUse guard - refuses prod deploys, DROP and DELETE FROM in the forms its tests list, and fails closed on input it cannot read
   references:
     - .claude/hooks/pre_tool_use_guard.sh
+  known_limits:
+    - The guard reads text and does not run it. A target or word held in a variable, a command substitution, brace expansion, an alias or a script file is not seen.
+    - A prod target set outside the call is not seen, such as a variable exported before the session or a changed default in databricks.yml.
+    - A deploy whose quoted value holds a line break before the prod target is not seen. Nor is one that has backslash-escaped spaces in a flag value before the word deploy, except a single one in the form --var=a=b\ c, or a redirection to a file between the target flag and prod.
+    - A quoted deploy that another program runs, such as ssh, is not seen unless it is typed as bundle deploy -t prod.
+    - The prod target check is for bundle deploy, and it refuses bundle deployment in the same way. Other commands that take a target, such as bundle run, are not meant to be refused.
+    - MCP tools reach the guard only when their full name holds sql in lower case. SQL sent through any other MCP tool is not checked.
+    - A SQL word split by quotes or written with a unicode escape is not seen. A DROP split from the next word is seen only for the object types the script lists.
+    - A DELETE split by a comment that starts with a hash sign is not seen, nor a DROP when the hash sign follows it with no space. MySQL has such comments and Databricks SQL does not.
+    - Other write statements, such as INSERT or CREATE TABLE, are matched only as typed on one line.
+    - It can refuse a safe call. A line break between delete and from, or between drop and a word such as columns, is refused in any text, such as a commit message with drag and drop at a line end and Columns on the next.
+    - Also refused though safe is rsync --delete, a backslash, and a next line that starts with from_here/.
+    - Also refused though safe is a dev deploy that names prod elsewhere, in a comment such as never -e prod, in a target variable, or in another command on a line with an unpaired quote, sh -c, eval, a backtick or a $( substitution.
+    - Also refused though safe is text that quotes a prod deploy over several lines or on such a line, or that holds bundle deploy -t prod as typed.
+    - Also refused though safe is a prod validate, summary or run on a line with one of those signs that also holds the word deploy, such as bundle validate -t prod with the comment don't deploy. Words such as deployed or deploy_date do not count, but deploy-dev does.
+    - Also refused though safe is text that only mentions split SQL, such as a commit message that holds DELETE/*comment*/FROM.
 equations:
   refuse:
-    formula: guard(call) = 2 when call matches a refused pattern or is not JSON, else 0
+    formula: guard(call) = 2 when call matches a refused pattern, is not one JSON object or is over the size limit, or when a tool the guard needs is missing, else 0
     domain: call, one PreToolUse event as JSON on stdin
     codomain: exit code in {0, 2}
     invariants:
-      - a deploy to the prod target is refused in every target form
-      - a DROP or DELETE FROM statement is refused
-      - input that is not JSON is refused
-    lean_theorem: Theorems.HarnessHook.Refuse
+      - a bundle deploy is refused when its text names the prod target in a form FALSIFY-HOOK-001 lists
+      - a DROP or DELETE FROM statement is refused, also when -- or /* */ comments, line breaks or backslashes split it, in the forms FALSIFY-HOOK-002 lists
+      - input that is not one JSON object, or has over 200000 bytes of text to check, is refused, and so is every call when cat, jq, grep, tr or sed is missing
 proof_obligations:
   - id: HOOK-INV-001
     type: invariant
-    property: Prod deploy is refused in every target spelling
-    formal: bundle_deploy(call) and target(call) = prod implies guard(call) = 2
+    property: Prod deploy is refused when the call text names the target, in the forms FALSIFY-HOOK-001 lists
+    formal: bundle_deploy(call) and names_target(call, prod) implies guard(call) = 2
     applies_to: refuse
   - id: HOOK-PRE-002
     type: precondition
-    property: DROP and DELETE FROM statements are refused
-    formal: sql_write(call) implies guard(call) = 2
+    property: DROP and DELETE FROM statements are refused in the forms FALSIFY-HOOK-002 lists
+    formal: drop_or_delete_from(call) implies guard(call) = 2
     applies_to: refuse
   - id: HOOK-PRE-003
     type: precondition
-    property: Non-JSON input is refused (fail closed)
-    formal: not json(input) implies guard(input) = 2
+    property: Input the guard cannot check is refused (fail closed)
+    formal: not json_object(input) or size(text(input)) > 200000 or tool_missing implies guard(input) = 2
     applies_to: refuse
 falsification_tests:
   - id: FALSIFY-HOOK-001
-    rule: Prod deploy refused for the target forms -t prod, --target prod, --target=prod, -t=prod, quoted -t 'prod' or -t "prod", quoted --target 'prod' or --target "prod", and glued -tprod
-    prediction: databricks bundle deploy exits 2 for each listed target form and exits 0 for -t dev
+    rule: Prod deploy refused for -t, -e, --target and --environment before or after bundle and deploy, with a space, an equals sign, quotes, tabs, line breaks, a redirection or a quoted value in between, and for DATABRICKS_BUNDLE_TARGET or DATABRICKS_BUNDLE_ENV set in the call
+    prediction: each tested prod form exits 2, also on a line with an unpaired quote or a $( substitution, and a dev deploy, a prod validate and the tested quoted mentions in a one-line git commit or grep exit 0
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-001
     if_fails: A prod deploy runs from a session
   - id: FALSIFY-HOOK-002
-    rule: DROP and DELETE FROM refused
-    prediction: a Bash command carrying DROP TABLE or DELETE FROM exits 2
+    rule: DROP and DELETE FROM refused in Bash and in MCP tools with sql in their name
+    prediction: DROP TABLE or DELETE FROM exits 2, also split by -- and /* */ comments, line breaks or a backslash and next to a glob such as raw/*.csv, and settings.json sends those tools to the guard
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-002
     if_fails: Destructive SQL reaches the sandbox table
   - id: FALSIFY-HOOK-003
-    rule: Non-JSON input refused
-    prediction: a raw SQL string that is not JSON exits 2
+    rule: Input the guard cannot check is refused, and large input is answered in time
+    prediction: a raw SQL string, a JSON array, two JSON values, 800000 bytes of text and a missing tool each exit 2, and 100000 bytes of safe text exit 0 within 5 seconds
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-003
     if_fails: The guard passes input it cannot read
