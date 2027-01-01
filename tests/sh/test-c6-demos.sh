@@ -56,11 +56,10 @@ grep -qiE 'put-secret|string-value|dapi[0-9a-f]' notebooks/c6_secret_redaction.s
 grep -qxF 'CREATE VOLUME IF NOT EXISTS workspace.harness_sales.raw;' notebooks/c6_setup_orders.sql || bad "c6_setup_orders.sql does not make workspace.harness_sales.raw"
 grep -niE 'cells? [0-9]' notebooks/*.sql src/sql/*.sql "$guide" && bad "name a cell by what it does, not by its number"
 
-# Notebook headers, and the guide: one section per demo, and it says what has not been run.
+# Notebook headers, and the guide: one section per demo, and tests/sh/test-demo-contract.sh checks what it says about runs.
 for f in notebooks/c6_setup_orders.sql notebooks/c6_grants.sql notebooks/c6_secret_redaction.sql; do
   [ "$(head -n 1 "$f")" = "-- Databricks notebook source" ] || bad "$f first line is not the Databricks notebook header"
 done
-grep -qF 'Not run on Databricks yet' "$guide" || bad "$guide does not say it was not run"
 for l in 1.1.3 1.1.5 1.2.3 1.2.4 1.2.5 1.3.3 1.3.4 1.3.5 2.1.3 2.1.5 2.2.3 2.2.4 3.1.4 3.1.5 3.2.3 3.2.5; do
   grep -q "^### $l " "$guide" || bad "$guide has no section for $l"
 done

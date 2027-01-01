@@ -26,10 +26,8 @@
     sh:targetClass <https://ont.paiml.dev/v1alpha1/DemoSet> ;
     sh:closed true ;
     sh:property [
-        sh:path <https://ont.paiml.dev/v1alpha1/demo/run_on_databricks> ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:in ( "false"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ;
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> ;
+        sh:class <https://ont.paiml.dev/v1alpha1/DatabricksRun> ;
     ] ;
     sh:property [
         sh:path <https://ont.paiml.dev/v1alpha1/demo/terminal_output_compared> ;
@@ -42,7 +40,7 @@
         sh:class <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
     ] ;
     sh:property [
-        sh:path <https://ont.paiml.dev/v1alpha1/demo/page_steps_not_run> ;
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/page_steps_no_test> ;
         sh:minCount 1 ;
         sh:class <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
     ] ;
@@ -50,6 +48,46 @@
         sh:path <https://ont.paiml.dev/v1alpha1/demo/terminal_output_not_compared> ;
         sh:minCount 1 ;
         sh:class <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
+    ] ;
+.
+
+<https://ont.paiml.dev/v1alpha1/shape/demo-databricks-run> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/DatabricksRun> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/lesson> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[1-3]\\.[1-3]\\.[1-5]$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/date> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/commit> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[0-9a-f]{40}$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/file_sha256> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[0-9a-f]{64}$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/saw> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/not_run> ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
     ] ;
 .
 

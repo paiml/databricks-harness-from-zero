@@ -17,10 +17,10 @@ problems() {
   (cd "$1" && grep -rnE '(^|[^A-Za-z0-9_])(soccer_lab([^A-Za-z0-9_]|$)|sales[./]|schema (if not exists )?sales([^A-Za-z0-9_]|$))' \
     notebooks src lab docs fixtures scripts contracts tests/c6 CLAUDE.md) | sed 's/^/old schema name: /'
   for f in "$1"/notebooks/*.sql "$1"/src/sql/*.sql; do
-    statements "$f" | grep -vE "^(select|with|show grants on table $own[.][a-z_]+$)" \
-      | grep -vE "^(create schema if not exists $own|create volume if not exists workspace[.]$own[.]raw)$" \
-      | grep -vE "^create or replace table $own[.][a-z_]+ as select " \
-      | grep -vE "^(grant select on table $own[.][a-z_]+ to|revoke select on table $own[.][a-z_]+ from) \`account users\`$" \
+    statements "$f" | grep -vE "^(select|with|show grants on table ${own}[.][a-z_]+$)" \
+      | grep -vE "^(create schema if not exists $own|create volume if not exists workspace[.]${own}[.]raw)$" \
+      | grep -vE "^create or replace table ${own}[.][a-z_]+ as select " \
+      | grep -vE "^(grant select on table ${own}[.][a-z_]+ to|revoke select on table ${own}[.][a-z_]+ from) \`account users\`$" \
       | sed "s|^|$(basename "$f") writes outside the demo schemas, or in a way not listed here: |"
   done
 }

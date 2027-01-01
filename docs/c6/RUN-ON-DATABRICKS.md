@@ -1,7 +1,8 @@
 # Run the lesson demos
 
-**Not run on Databricks yet.** The SQL is checked in duckdb on the fixtures in this repo. The page demos, the grants and the
-secret can only be checked in a workspace. This line changes only after someone has followed this page there.
+**Run on Databricks Free Edition:** 1.1.3 (2027-01-01, c25f112), 1.2.3 (2027-01-01, c25f112), 1.2.5 (2027-01-01, c25f112), 1.3.3 (2027-01-01, 4f7703b), 2.1.3 (2027-01-01, c25f112), 2.2.3 (2027-01-01, c25f112), 3.1.4 (2027-01-01, c25f112), 3.2.3 (2027-01-01, c25f112).
+Each run is listed with its date and commit, and with what was seen in `contracts/demos/lesson-demos.json`. Of the resets, only the one of 1.3.3 was run.
+The terminal demos and the labs were not run there. The SQL is also checked in duckdb on the fixtures in this repo.
 
 All data is synthetic and CC0: `fixtures/orders.csv` and `fixtures/match.csv`.
 
@@ -14,7 +15,8 @@ All data is synthetic and CC0: `fixtures/orders.csv` and `fixtures/match.csv`.
 3. The catalog is `workspace`. If yours has another name, change it in the Volume paths and in `CREATE VOLUME`, and make it the current catalog.
 4. For the terminal demos: clone this repo, then `make gate` (needs R with `covr`, `duckdb`, `jq` and `pv`). It must pass before you record.
 
-Before any recording: the screen shows no email address, workspace address or token.
+Before any recording: the screen shows no email address, workspace address or token. Close the terminal panel when the demo does not use it:
+its first prompt holds your user name.
 
 ## Demos in the browser
 
@@ -52,14 +54,15 @@ other resources, so the deploy makes the folder for the target and nothing else.
 
 ### 1.2.3 Grants match the tool list
 `c6_grants.sql`: grant, then show. The grant is on `harness_sales.orders` only. **Check:** `SELECT` for the group `account users`, no `MODIFY`,
-no `ALL PRIVILEGES`. The principal column can show an email address: hide it. **Reset:** the last cell.
+no `ALL PRIVILEGES`. On Free Edition the group was the only row. A principal can be an email address: if yours shows one, hide it. **Reset:** the last cell.
 
 ### 1.2.5 Read before you write
-`src/sql/daily_totals.sql`. **Check:** `tests/c6/daily_totals_expected.csv`, four days.
+`src/sql/daily_totals.sql`. It opens as a file with a Run button. **Check:** `tests/c6/daily_totals_expected.csv`, four days.
 
 ### 1.3.3 Each save is a revision
 `c6_stage_units.sql`. Open the version history and save now. Change the line `FROM harness_sales.orders` to
-`FROM harness_sales.orders WHERE amount > 8`. Save again, compare, restore.
+`FROM harness_sales.orders WHERE amount > 8`. Save again and select the newest version: each version is compared with the one before it.
+Then select the first saved version and restore it. The list shows the name of the author.
 **Check:** two saved versions, and the compare shows that one line. **Reset:** restore the first one.
 
 ### 2.1.3 Expectations that fail loudly
