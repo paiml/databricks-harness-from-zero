@@ -68,3 +68,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: make comply
+      - name: PROBE what the job token can read
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          r=repos/paiml/databricks-harness-from-zero
+          for u in $r $r/branches/main $r/branches/main/protection $r/rules/branches/main; do echo "== $u"; gh api "$u" -i 2>&1 | grep -iE '^HTTP|accepted-github-permissions|message|"gate"' | cut -c1-300 || true; done
+          gh repo view --json nameWithOwner,defaultBranchRef || true
+          gh api $r/branches/main --jq .protection || true
+          git log --oneline -2; git branch -a
