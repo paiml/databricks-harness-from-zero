@@ -38,6 +38,27 @@ c6-lab3-check:
 contract:
 	sh scripts/contract.sh
 
+# The three checks below also run in the CI job `gate`, each as its own step after `make gate`. They are not part of
+# `make gate`, which stays at the five checks lesson 1.1.5 shows and does not need pmat.
+.PHONY: json-check contract-shapes comply test-ci-checks
+
+json-check:
+	sh scripts/json_check.sh
+
+# The vocabulary, the SHACL shapes, and contracts.nt against a fresh extraction. Needs pv and the ref origin/main.
+contract-shapes:
+	pv lint contracts --gate sigma
+	pv lint contracts --gate shapes
+	pv extract contracts --check
+
+# Needs pmat and a signed-in gh: CB-2100 reads on GitHub which checks are required.
+comply:
+	pmat comply check
+
+# Plants a fault for each of the three, and each must fail.
+test-ci-checks:
+	sh tests/sh/test-ci-checks.sh
+
 # L07: covr line coverage over src/ must be 100 percent. covr lives in the user library. VERIFY: covr behaviour assumed, not checked against the installed version.
 gate-coverage:
 	Rscript scripts/coverage.R
