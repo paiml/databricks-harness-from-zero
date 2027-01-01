@@ -35,7 +35,9 @@ once() {
   [ -f "$key" ] || { if "$@"; then echo yes; else echo no; fi > "$key"; }
   [ "$(cat "$key")" = yes ]
 }
-passes() { (cd "$tree" && sh "$1") > "$tmp/out" 2>&1 < /dev/null; }
+# Run a command in the copy.
+in_copy() { (cd "$tree" && "$@"); }
+passes() { in_copy sh "$1" > "$tmp/out" 2>&1 < /dev/null; }
 # with_broken FILE COMMAND...: run COMMAND while FILE holds nonsense, then put FILE back.
 with_broken() {
   broken=$1; shift
@@ -66,7 +68,7 @@ stored() { awk -v l="== $1" '/^== / { on = ($0 == l); next } on' "$printed"; }
 prints() {
   stored "$1" | sed -n 's/^\$ //p' > "$tmp/commands"
   while read -r c; do
-    echo "\$ $c"; (cd "$tree" && sh -c "$c") 2>&1 < /dev/null | grep -vE '^(make|Preparing worktree)'
+    echo "\$ $c"; in_copy sh -c "$c" 2>&1 < /dev/null | grep -vE '^(make|Preparing worktree)'
   done < "$tmp/commands" > "$tmp/prints"
 }
 command_reads() { with_broken "$2" prints "$1"; stored "$1" | cmp -s - "$tmp/prints" && return 1; return 0; }
