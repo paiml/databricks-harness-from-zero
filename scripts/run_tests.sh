@@ -9,7 +9,11 @@ trap 'exit 1' INT TERM
 for t in "$@"; do
   case $t in *.R) run=Rscript ;; *) run=sh ;; esac
   if "$run" "$t" > "$out" 2>&1; then
-    tail -n 1 "$out" | grep '[^[:space:]]' || { cat "$out"; echo "FAIL: $t passed but printed no total"; exit 1; }
+    if ! tail -n 1 "$out" | grep '[^[:space:]]'; then
+      cat "$out"
+      echo "FAIL: $t passed but printed no total"
+      exit 1
+    fi
   else
     cat "$out"
     echo "FAIL: $t"

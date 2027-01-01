@@ -5,7 +5,7 @@ set -u
 export CLAUDE_BIN=/bin/true
 unset WT
 name="probe$$"
-wt=  # the folder git lists, once it is made
+wt=""  # the folder git lists, once it is made
 parent=$(cd .. && pwd -P) || exit 1
 fail=0
 trap 'make -s dev-worktree-clean NAME="$name" > /dev/null 2>&1 || true' EXIT
