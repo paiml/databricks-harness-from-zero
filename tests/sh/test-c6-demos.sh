@@ -62,9 +62,16 @@ for l in 1.1.3 1.1.5 1.2.3 1.2.4 1.2.5 1.3.3 1.3.4 1.3.5 2.1.3 2.1.5 2.2.3 2.2.4
   grep -q "^### $l " "$guide" || bad "$guide has no section for $l"
 done
 
-# 1.1.5 shows five checks; the four at tag L01 need the tag, which a CI checkout does not have. 1.1.3 shows the dev target.
+# 1.1.5 shows five checks here and four at tag L01. tests/sh/test-gate-demo.sh runs both, outside make gate. Here: the
+# commands of the guide are the stored ones, and the stored gate output holds the total each terminal demo prints.
 n=$(sed -n "s/^gate: *//p" Makefile | wc -w)
 [ "$n" -eq 5 ] || bad "make gate has $n checks, the guide says five"
+gate=tests/c6/gate_expected.txt
+sed -n '/^### 1\.1\.5 /,/^### 1\.2/p' "$guide" | sed -n '/^```/,/^```/{/^```/!p}' > "$tmp/guide-commands"
+sed -n 's/^\$ //p' "$gate" | cmp -s "$tmp/guide-commands" - || bad "the commands of 1.1.5 in $guide differ from $gate"
+awk '/^== / { if (on) print last; on = ($2 != "2.1.5") } { last = $0 } END { if (on) print last }' "$tmp/terminal.txt" > "$tmp/totals"
+while read -r total; do grep -qxF "$total" "$gate" || bad "$gate lacks the line: $total"; done < "$tmp/totals"
+# 1.1.3 shows the dev target.
 sed -n "/^  dev:/,/^  prod:/p" databricks.yml | grep -Eq "^ *default: true *( #.*)?$" || bad "databricks.yml does not make dev the default target"
 
 if [ "$fail" -ne 0 ]; then

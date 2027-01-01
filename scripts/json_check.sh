@@ -2,11 +2,12 @@
 # JSON check: every tracked *.json file is UTF-8 and holds exactly one JSON document, as RFC 8259 defines it. An empty
 # file, two documents in one file, a comma too many, NaN, Infinity, +1 and 01 all fail. Needs node for JSON.parse: jq
 # is too lenient for this. A key given twice is allowed.
+#   sh scripts/json_check.sh [FILE...]   checks these files instead of every tracked one
 set -eu
 command -v node > /dev/null || { echo "json: node is not installed, so nothing was checked" >&2; exit 1; }
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
-git ls-files -z -- ':(icase)*.json' > "$list"
+if [ "$#" -gt 0 ]; then printf "%s\0" "$@" > "$list"; else git ls-files -z -- ':(icase)*.json' > "$list"; fi
 [ -s "$list" ] || { echo "json: no tracked JSON file found, so nothing was checked" >&2; exit 1; }
 # node reads the names from stdin, each ending in a NUL, so no name can be taken for an option.
 node -e '
