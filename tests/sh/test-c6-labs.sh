@@ -4,8 +4,8 @@
 # for duckdb read_csv on fixtures/match.csv. Run from the repo root.
 set -u
 fail=0
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
 macro="CREATE MACRO assert_true(c, msg) AS CASE WHEN c THEN NULL ELSE error(msg) END;"
 
 command -v duckdb >/dev/null 2>&1 || { echo "FAIL: duckdb is not installed"; exit 1; }

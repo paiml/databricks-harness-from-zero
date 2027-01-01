@@ -2,7 +2,8 @@
 # L11: each refusal is logged (time, rule, first 80 bytes); report.sh counts them, prints no command text
 # and no line over 120 bytes.
 set -u
-tmp=$(mktemp -d)
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
 log="$tmp/refusals.log"
 fail=0
 for input in '{"tool_name":"Bash","tool_input":{"command":"DROP TABLE sales.orders"}}' \
@@ -25,6 +26,5 @@ fi
 if printf '%s\n' "$out" | awk 'length($0) > 120 { bad = 1 } END { exit bad }'; then :; else
   fail=$((fail + 1)); echo "FAIL: report has a line over 120 bytes"
 fi
-rm -rf "${tmp:?}"
 [ "$fail" -eq 0 ] || exit 1
 echo "report OK: 3 refusals logged and counted, no command text, lines within 120 bytes"
