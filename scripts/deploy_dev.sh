@@ -7,8 +7,9 @@ target=dev
 dry=0
 [ "${1:-}" = "--dry-run" ] && dry=1
 cli=${DATABRICKS_BIN:-databricks}
-start=$(date +%s)
-receipt() { echo "receipt: target=$target exit=$1 seconds=$(( $(date +%s) - start ))"; }
+# The receipt prints how long the run took. The clock fills no file, so DET002 (reproducible builds) does not apply.
+start=$(date +%s)  # bashrs disable-line=DET002
+receipt() { echo "receipt: target=$target exit=$1 seconds=$(( $(date +%s) - start ))"; }  # bashrs disable-line=DET002
 if [ "$dry" = 1 ]; then
   echo "validate: $cli bundle validate -t $target"
   echo "deploy: $cli bundle deploy -t $target"

@@ -19,7 +19,9 @@ printf '%s' "$out" | grep -q '^receipt: target=dev exit=' || { fail=$((fail + 1)
 if [ -f "$skill" ] && grep -q -- '-t prod' "$skill"; then
   fail=$((fail + 1)); echo "FAIL: $skill names a prod target"
 fi
-tmp=$(mktemp -d)
+grep -qE '^effort: (low|medium|high|xhigh)$' "$skill" || { fail=$((fail + 1)); echo "FAIL: $skill pins no effort"; }
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
 cat > "$tmp/fake-fail" <<'STUB'
 #!/bin/sh
 echo "$*" >> "$LOG"
@@ -35,6 +37,5 @@ LOG="$tmp/log-ok" DATABRICKS_BIN="$tmp/fake-fail" sh "$script" > "$tmp/out-ok" 2
 if [ "$rc" -ne 0 ] || ! grep -q 'bundle deploy -t dev' "$tmp/log-ok"; then
   fail=$((fail + 1)); echo "FAIL: green path gave exit $rc or no deploy to dev"
 fi
-rm -rf "${tmp:?}"
 [ "$fail" -eq 0 ] || exit 1
 echo "deploy-dev OK: dry-run prints validate, deploy dev and receipt; a failed check stops before deploy"
