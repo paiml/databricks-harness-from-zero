@@ -55,11 +55,24 @@ Then run `c6_secret_redaction.sql`. **Check:** the cell shows `[REDACTED]`. If i
 
 ## Demos in the terminal
 
-Expected output of each, except 1.1.5: `tests/c6/terminal_expected.txt`.
+Expected output: `tests/c6/terminal_expected.txt`, and `tests/c6/gate_expected.txt` for 1.1.5. Each test prints one line per check, then the total.
 
 ### 1.1.5 make gate, with and without
-`make gate` here: five checks, the `gate` line of the `Makefile`. In a second folder: `git worktree add ../gate-L01 L01`, then `make gate` there: four checks.
-**Reset:** `git worktree remove ../gate-L01`.
+The first `make gate` runs the five checks on the `gate` line of the `Makefile`, the second the four at tag `L01`. Start in the folder of this repo:
+
+```
+grep '^gate:' Makefile
+make -s gate; echo "exit code $?"
+git worktree add ../gate-L01 L01
+cd ../gate-L01
+grep '^gate:' Makefile
+make -s gate; echo "exit code $?"
+```
+
+**Check:** `tests/c6/gate_expected.txt`, compared by `tests/sh/test-gate-demo.sh`. `git` and `make` can add lines of their own.
+**Wait:** the first gate takes about a minute, the second under a second. Each line appears when its test ends, and the longest wait
+is before the line `contract OK: pv validates`. A film can cut there: stay on `coverage OK`, go on at `contract OK`.
+**Reset:** `cd -`, then `git worktree remove ../gate-L01`.
 
 ### 1.2.4 Allow, ask, deny
 `sh tests/sh/test-permissions.sh`

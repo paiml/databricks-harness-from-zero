@@ -1,0 +1,45 @@
+== 1.1.5
+$ grep '^gate:' Makefile
+gate: fmt lint test contract gate-coverage
+$ make -s gate; echo "exit code $?"
+fmt OK
+lint OK
+10 expectation(s) passed, 0 failed
+platform names OK
+permissions: 6 of 6 rows match
+worktree OK: create, list and clean
+hook OK: 128 of 128 cases exit as expected
+stop hook OK: 3 of 3 cases exit as expected
+coverage OK: gate passes at 100% and fails with file:line on an uncovered line
+contract OK: pv validates, and a missing FALSIFY id fails
+deploy-dev OK: dry-run prints validate, deploy dev and receipt; a failed check stops before deploy
+uc-reviewer OK: read-only tools, sample diff has one unsafe change
+report OK: 3 refusals logged and counted, no command text, lines within 120 bytes
+lab OK: lab check passes on the harness, fails on the starter, rollout checklist complete
+c6 lab 1 OK: starter fails, filled map passes, missing row fails, notebook matches daily_totals.sql
+c6 labs: all checks passed
+c6 demos: all checks passed
+check lines OK: 19 planted faults each show a failed check; stored output fits the screen
+contract OK: contracts/harness-hook.yaml
+contract OK: contracts/lesson-demos.yaml
+contract OK: contracts/ontology.yaml
+ok    src/orders.R has the test file tests/test-orders.R
+ok    count_orders counts the 12 fixture rows
+ok    total_amount sums the fixture to 113.00
+ok    daily_totals has 4 rows, one per day
+ok    daily_totals is sorted by date
+ok    daily_totals sums each day: 34.75, 22.75, 41.75 and 13.75
+ok    src/orders.R: the tests ran 7 of the 7 lines covr counts
+coverage 100.00%
+exit code 0
+$ git worktree add ../gate-L01 L01
+HEAD is now at <commit> L01: bare bundle, orders app, base-R tests (no harness yet)
+$ cd ../gate-L01
+$ grep '^gate:' Makefile
+gate: fmt lint test contract
+$ make -s gate; echo "exit code $?"
+fmt OK
+lint OK
+5 expectation(s) passed, 0 failed
+contract: no contracts yet
+exit code 0

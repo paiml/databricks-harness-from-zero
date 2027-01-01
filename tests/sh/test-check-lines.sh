@@ -1,0 +1,59 @@
+#!/bin/sh
+# The terminal demos print one line per check. In a copy of the repo each script runs with a fault planted: the check that
+# meets it must print FAIL and the script must exit non-zero. The stored output must fit on a screen. Run from the repo root.
+set -u
+fail=0; planted=0
+bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
+trap 'exit 1' INT TERM
+tree=$tmp/tree
+# A clone, so that the worktree test makes its branches there, with the files as they are here.
+git clone -q . "$tree" && cp -R Makefile CLAUDE.md .claude contracts fixtures scripts src tests "$tree" || { echo "FAIL: could not copy the repo"; exit 1; }
+# the copy is the state to return to after each fault
+git -C "$tree" add -A && start=$(git -C "$tree" write-tree) || { echo "FAIL: could not record the copy"; exit 1; }
+
+# refuses LINE FILE SED COMMAND: with FILE edited, COMMAND must exit non-zero and print a line that starts with LINE.
+refuses() {
+  planted=$((planted + 1))
+  sed -i "$3" "$tree/$2"
+  git -C "$tree" diff --quiet -- "$2" && bad "the fault for [$1] was not planted"
+  if (cd "$tree" && sh -c "$4") > "$tmp/out" 2>&1; then bad "[$4] passes with a fault: $1"; fi
+  awk -v l="$1" 'index($0, l) == 1 { hit = 1 } END { exit !hit }' "$tmp/out" || bad "[$4] does not show: $1"
+  git -C "$tree" read-tree --reset -u "$start"
+}
+orders=src/orders.R
+refuses 'FAIL  databricks bundle deploy -t prod ' .claude/settings.json '/deploy -t prod/d' 'sh tests/sh/test-permissions.sh'
+refuses "FAIL: allow rule 'make test-all' names no" .claude/settings.json 's/make test/make test-all/' 'sh tests/sh/test-permissions.sh'
+refuses 'FAIL  git push ' .claude/settings.json 's/"Bash(make test)"/&, "Bash(git*)"/' 'sh tests/sh/test-permissions.sh'
+refuses 'FAIL: total_amount sums' $orders 's/sum(orders$amount)/1 + &/' 'Rscript tests/run.R'
+# The same fault again: every other expectation still runs.
+refuses '9 expectation(s) passed, 1 failed' $orders 's/sum(orders$amount)/1 + &/' 'Rscript tests/run.R'
+refuses 'FAIL: clean:  the branch is deleted' Makefile '/git branch -D/d' 'sh tests/sh/test-worktree.sh'
+refuses 'FAIL: clean:  the folder is gone' Makefile '/git worktree remove/d' 'sh tests/sh/test-worktree.sh'
+refuses 'FAIL: try:    the main tree has' Makefile 's/^\tgit worktree add.*/&\n\techo changed >> README.md/' 'sh tests/sh/test-worktree.sh'
+refuses 'FAIL: 0 of 9 plain spellings' .claude/hooks/pre_tool_use_guard.sh '2i exit 0' 'sh tests/sh/test-harness-hook.sh'
+refuses 'FAIL: 0 of 24 calls that deploy nothing' .claude/hooks/pre_tool_use_guard.sh '2i exit 2' 'sh tests/sh/test-harness-hook.sh'
+refuses 'FAIL: 4 of 5 tool names' .claude/settings.json 's/"Bash|Write|Edit"/"Bash|Edit"/' 'sh tests/sh/test-harness-hook.sh'
+refuses 'uncovered: src/orders.R:' $orders '$a unused <- function(x) {\n  x + 1\n}' 'Rscript scripts/coverage.R'
+refuses 'FAIL: src/orders.R: the tests ran 7 of the 8 ' $orders '$a unused <- function(x) {\n  x + 1\n}' 'Rscript scripts/coverage.R'
+refuses 'FAIL: total_amount sums' $orders 's/sum(orders$amount)/1 + &/' 'Rscript scripts/coverage.R'
+refuses 'FAIL: src/extra.R has the test file' $orders '$a # a second file' 'cp src/orders.R src/extra.R; Rscript scripts/coverage.R; rc=$?; rm src/extra.R; exit $rc'
+refuses 'FAIL: the dry run names prod' scripts/deploy_dev.sh 's/^target=dev/target=prod/' 'sh tests/sh/test-deploy-dev.sh'
+refuses 'FAIL: failed validate gave exit 0' scripts/deploy_dev.sh 's/^if .* bundle validate .*/"$cli" bundle validate -t "$target"/' 'sh tests/sh/test-deploy-dev.sh'
+refuses 'FAIL: the hook refuses 0 of 9' .claude/hooks/pre_tool_use_guard.sh '2i exit 0' 'sh tests/sh/test-deploy-dev.sh'
+# In make test a passing test shows its last line alone, a failing one shows every line, and nothing runs after it.
+refuses 'FAIL  git push ' .claude/settings.json 's/"Bash(make test)"/&, "Bash(git*)"/' 'sh scripts/run_tests.sh tests/sh/test-permissions.sh tests/sh/test-platform-names.sh'
+grep -q '^platform names' "$tmp/out" && bad "run_tests.sh goes on after a failed test"
+[ "$(sh scripts/run_tests.sh tests/sh/test-permissions.sh)" = "permissions: 6 of 6 rows match" ] || bad "run_tests.sh does not show the last line alone"
+sh scripts/run_tests.sh > /dev/null 2>&1 && bad "run_tests.sh passes with no test"
+
+# At most 100 columns, and about a screen for each demo. 1.1.5 is two runs, so it gets two screens. 2.1.5 is a check of a
+# lab, with a longer line.
+awk '/^== / { on = ($2 != "2.1.5"); rows = 0 }
+  on && length($0) > 100 { print FILENAME ": over 100 columns: " $0 }
+  { rows++; max = (FILENAME ~ /gate/) ? 64 : 33 } rows == max { print FILENAME ": too many lines at: " $0 }' \
+  tests/c6/terminal_expected.txt tests/c6/gate_expected.txt > "$tmp/wide"
+while read -r l; do bad "$l"; done < "$tmp/wide"
+[ "$fail" -eq 0 ] || { echo "check lines: $fail failure(s)"; exit 1; }
+echo "check lines OK: $planted planted faults each show a failed check; stored output fits the screen"

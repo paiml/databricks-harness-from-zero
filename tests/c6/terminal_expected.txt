@@ -1,11 +1,41 @@
 == 1.2.4
 $ sh tests/sh/test-permissions.sh
+ok    settings.json is valid JSON
+ok    allow rule 'make test' names a Makefile target
+ok    databricks bundle validate -t dev   deny: no   ask: no   allow: yes  -> allow
+ok    make test                           deny: no   ask: no   allow: yes  -> allow
+ok    databricks bundle deploy -t dev     deny: no   ask: yes              -> ask
+ok    databricks bundle destroy -t dev    deny: no   ask: yes              -> ask
+ok    databricks bundle deploy -t prod    deny: yes                        -> deny
+ok    rm -rf build/                       deny: yes                        -> deny
+ok    git push                            deny: no   ask: no   allow: no     -> ask
 permissions: 6 of 6 rows match
 == 1.3.4
 $ Rscript tests/run.R
+tests/test-claude-md.R
+ok    CLAUDE.md is under 1024 bytes
+ok    CLAUDE.md holds no host, token or secret pattern
+ok    CLAUDE.md names the command bundle deploy -t prod
+ok    CLAUDE.md names the table daily_totals.sql reads
+ok    CLAUDE.md marks every bullet on Databricks with VERIFY
+tests/test-orders.R
+ok    count_orders counts the 12 fixture rows
+ok    total_amount sums the fixture to 113.00
+ok    daily_totals has 4 rows, one per day
+ok    daily_totals is sorted by date
+ok    daily_totals sums each day: 34.75, 22.75, 41.75 and 13.75
 10 expectation(s) passed, 0 failed
 == 1.3.5
 $ sh tests/sh/test-worktree.sh
+ok    create: make dev-worktree exits 0
+ok    create: git lists the new worktree, a folder next to this one
+ok    create: the worktree is on a branch of its own
+ok    try:    in the worktree, break README.md and add draft.txt
+ok    try:    the main tree has the same commit, status and diff as before
+ok    clean:  make dev-worktree-clean exits 0
+ok    clean:  git no longer lists the worktree
+ok    clean:  the folder is gone
+ok    clean:  the branch is deleted
 worktree OK: create, list and clean
 == 2.1.5
 $ make -s lab-check
@@ -15,10 +45,59 @@ $ make -s lab-check HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh
 lab: prod deploy was not refused (exit 0, expected 2) by lab/starter/.claude/hooks/pre_tool_use_guard.sh
 == 2.2.4
 $ sh tests/sh/test-harness-hook.sh
+group 1: SQL (FALSIFY-HOOK-002)
+      exit 2  Bash: DROP TABLE sales.orders
+      exit 2  Sql: DELETE FROM x
+      exit 2  mcp__warehouse__run: DROP TABLE x
+ok    22 of 22 statements that drop, delete, insert or create refused, exit 2
+ok    5 of 5 commands and reads with no DROP or DELETE statement allowed, exit 0
+ok    5 of 5 tool names: settings.json sends Bash, Write and the SQL tool to the guard, not 2 others
+group 2: bundle commands (FALSIFY-HOOK-001)
+      exit 2  Bash: databricks bundle deploy -t prod
+      exit 2  Bash: databricks bundle deploy --target prod
+      exit 2  Bash: databricks bundle deploy -t "prod"
+      exit 2  Bash: databricks bundle deploy --target=prod
+      exit 2  Bash: databricks bundle deploy -t=prod
+      exit 2  Bash: databricks bundle deploy -t 'prod'
+      exit 2  Bash: databricks bundle deploy --target "prod"
+      exit 2  Bash: databricks bundle deploy --target='prod'
+      exit 2  Bash: databricks bundle deploy -tprod
+ok    9 of 9 plain spellings of a production deploy refused, exit 2
+ok    42 of 42 more refused, exit 2: production deploys in other forms, destroy, deployment bind
+      exit 0  Bash: databricks bundle validate -t dev
+      exit 0  Sql: SELECT 1
+      exit 0  Write: docs/notes.md, Never type DROP TABLE by hand.
+ok    24 of 24 calls that deploy nothing to production allowed, exit 0
+ok    7 of 7 safe calls refused too, exit 2: the guard reads the text and cannot tell
+group 3: input the guard cannot check (FALSIFY-HOOK-003)
+      exit 2  not JSON: DROP TABLE sales.orders
+ok    4 of 4 inputs that are not one readable tool call refused, exit 2
+ok    4 of 4 large inputs: text over the size limit refused, the three others allowed
+ok    6 of 6 runs of ls: refused when cat, jq, grep, tr or sed is missing, allowed when none is
 hook OK: 128 of 128 cases exit as expected
 == 3.1.5
 $ make -s gate-coverage
+ok    src/orders.R has the test file tests/test-orders.R
+ok    count_orders counts the 12 fixture rows
+ok    total_amount sums the fixture to 113.00
+ok    daily_totals has 4 rows, one per day
+ok    daily_totals is sorted by date
+ok    daily_totals sums each day: 34.75, 22.75, 41.75 and 13.75
+ok    src/orders.R: the tests ran 7 of the 7 lines covr counts
 coverage 100.00%
 == 3.2.5
 $ sh tests/sh/test-deploy-dev.sh
+ok    the dry run exits 0 and prints 3 lines:
+        validate: databricks bundle validate -t dev
+        deploy: databricks bundle deploy -t dev
+        receipt: target=dev exit=0 seconds=N
+ok    it names validate for dev first, then deploy for dev
+ok    the receipt names the target dev and exit 0
+ok    no line names prod
+ok    the deploy-dev skill calls this script and has no -t prod
+ok    the deploy-dev skill sets its effort
+ok    stand-in CLI, validate fails: exit 1, deploy is not called, receipt: target=dev exit=1
+ok    stand-in CLI, validate passes: exit 0, validate then deploy, both for dev
+ok    the hook refuses 9 of 9 spellings of bundle deploy -t prod
+ok    the hook allows bundle deploy -t dev
 deploy-dev OK: dry-run prints validate, deploy dev and receipt; a failed check stops before deploy
