@@ -97,6 +97,17 @@ bash_call "databricks bundle deploy -t \$'prod'" 2
 bash_call "echo \"don't\" && databricks -t prod bundle deploy --var='a=b c'" 2
 bash_call "# don't wait\ndatabricks -t prod bundle deploy # it's fine" 2
 bash_call 'out="$(databricks -t prod bundle deploy)"' 2
+# A line whose quotes the guard cannot judge: an unpaired quote, or quoted text that may run.
+bash_call "databricks bundle deploy --var=\"note=R&D\" -e prod # don't" 2
+bash_call 'databricks bundle deploy --var="note=R&D $(date +%F)" -e prod' 2
+bash_call 'databricks bundle --var="git_sha=$(git rev-parse HEAD)" deploy -t prod' 2
+bash_call 'cd "$(git rev-parse --show-toplevel)" && databricks bundle --var="warehouse=Serverless Starter Warehouse" deploy -t prod' 2
+bash_call "DATABRICKS_BUNDLE_TARGET=prod databricks bundle --var=\"warehouse=Serverless Starter Warehouse\" deploy # let's go" 2
+bash_call 'databricks bundle --profile "My Work `id -un` Space" deploy --target "prod"' 2
+bash_call "sh -c 'databricks bundle --var=\"a=big nightly run\" deploy -e prod'" 2
+bash_call 'databricks bundle deploy --var="out=$(databricks bundle -t prod deploy)" -t dev' 2
+bash_call "databricks bundle deploy -t dev # don't forget the docs" 0
+bash_call 'databricks bundle deploy -t dev --var="git_sha=$(git rev-parse HEAD)"' 0
 # Safe commands still pass.
 bash_call 'databricks bundle deploy' 0
 bash_call 'databricks bundle -t dev deploy \\\n  --auto-approve' 0
@@ -114,6 +125,11 @@ bash_call 'grep -rn "bundle -t prod deploy" tests/' 0
 # Only the checks of the text as typed refuse these. A mention of the plain spelling is refused, as it always was.
 bash_call 'git commit -m "Refuse databricks bundle deploy -t prod"' 2
 bash_call "databricks api post /api/2.1/jobs --json '{\"note\": \"delete it\"}'" 2
+# Safe, but refused: the guard cannot tell these from the real thing. The contract lists them.
+bash_call 'git commit -m "Handle drag and drop\nColumns keep their width"' 2
+bash_call 'rsync -av --delete \\\n  from_here/ to_there/' 2
+bash_call 'databricks bundle deploy -t dev # never -e prod' 2
+bash_call "databricks bundle validate -t prod && databricks bundle deploy -t dev # don't" 2
 # FALSIFY-HOOK-003
 expect 'DROP TABLE sales.orders' 2
 expect '["DROP TABLE sales.orders"]' 2
