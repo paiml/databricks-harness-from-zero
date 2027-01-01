@@ -1,0 +1,10 @@
+name: probe-permission
+on: pull_request
+permissions:
+  contents: read
+  administration: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
