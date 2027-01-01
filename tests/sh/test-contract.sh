@@ -22,5 +22,7 @@ for id in $ids; do
   fi
   cp "$label" "$tmp/$label"
 done
+# The lesson demos: each once, with evidence that its test gives.
+sh tests/sh/test-demo-contract.sh || fail=$((fail + 1))
 [ "$fail" -eq 0 ] || exit 1
 echo "contract OK: pv validates, and a missing FALSIFY id fails"
