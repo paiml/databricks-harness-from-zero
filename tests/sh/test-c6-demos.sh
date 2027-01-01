@@ -89,7 +89,8 @@ case "$*" in
     case ${FINDING:-} in
       '') echo 'Validation OK!' ;;
       Warning) printf '%s\n' 'Warning: unknown field: colour' '  in databricks.yml:3:3' >&2; echo 'Found 1 warning' ;;
-      Error) echo "Error: unable to create directory at $root" >&2 ;;  # as version 1.34.0 prints it, with the path
+      Error) echo "Error: unable to create directory at $root" >&2  # as version 1.34.0 prints it, with the path
+        echo 'Error: Get "https://example.com/api/2.0/workspace/get-status?path=%2FWorkspace%2FUsers%2Fsomeone%40example.com%2F.bundle": timeout' >&2 ;;
     esac ;;
   'bundle deploy -t dev') echo "Bundle \"databricks_harness_from_zero\" path: $root" >&2; deployed ;;
   'bundle deploy -t dev -o json') deployed ;;
@@ -125,12 +126,13 @@ got=$(on_camera "$guide")
 while IFS='|' read -r finding line; do
   got=$(FINDING=$finding on_camera "$guide")
   printf '%s\n' "$got" | grep -qxF "$line" || bad "1.1.3 hides a line of validate: $line"
-  case $got in *@*) bad "1.1.3 shows a user name beside the $finding of validate" ;; esac
+  case $got in *@*|*%40*|*someone*) bad "1.1.3 shows a user name beside the $finding of validate" ;; esac
 done <<'LIST'
 Warning|Warning: unknown field: colour
 Warning|  in databricks.yml:3:3
 Warning|Found 1 warning
 Error|Error: unable to create directory at /Workspace/Users/<you>/.bundle/databricks_harness_from_zero/dev
+Error|Error: Get "https://example.com/api/2.0/workspace/get-status?path=<you>%2F.bundle": timeout
 LIST
 # refuse_guide WHAT SED-SCRIPT: the changed guide must show WHAT.
 refuse_guide() {

@@ -6,7 +6,7 @@
       "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
       "file_sha256": "cbc9a490cbfca6c3e99d37f76150711aa3522eeca0bcbf5ca0ef8cecc60b2031",
       "saw": "Target: dev and Validation OK!, 0 files uploaded, a path that ends in dev, and the folders artifacts, files (empty) and state under dev in the tree.",
-      "not_run": "the reset, and the validate line as the guide has it now, with sed. The run used grep and kept the lines with Name, Target and OK."
+      "not_run": "the reset, and the validate line as the guide has it now, with a sed that masks the user name. The run used grep and kept the lines with Name, Target and OK."
     },
     {
       "lesson": "1.2.3",

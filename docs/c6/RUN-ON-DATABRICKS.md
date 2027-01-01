@@ -30,12 +30,13 @@ Off camera, go to that folder in the terminal, then take the folder name out of 
 PS1='$ '; unalias grep; clear
 ```
 
-On camera, validate and deploy. `sed` prints `<you>` in place of your user name, which is an email address, and keeps every
-line. So warnings and errors of validate still show. If the last line is not `Validation OK!`, stop and read them.
+On camera, validate and deploy. `sed` prints `<you>` in place of your user name, which is an email address, also where a web
+address writes its `@` as `%40`, and keeps every line. So warnings and errors of validate still show. If the last line is not `Validation OK!`,
+stop, read them and discard the take: an error can show the address of your workspace, and `sed` does not hide that.
 With `-o json` the deploy does not print the path, which holds it too:
 
 ```
-databricks bundle validate -t dev 2>&1 | sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<you>/g'
+databricks bundle validate -t dev 2>&1 | sed -E 's/[[:alnum:]._%+-]+(@|%40)[[:alnum:].-]+/<you>/g'
 databricks bundle deploy -t dev -o json
 ```
 

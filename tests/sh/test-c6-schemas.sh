@@ -4,13 +4,15 @@
 #   CREATE SCHEMA IF NOT EXISTS, CREATE VOLUME IF NOT EXISTS, CREATE OR REPLACE TABLE ... AS SELECT, SHOW GRANTS ON TABLE,
 #   and GRANT or REVOKE of SELECT ON TABLE for `account users`, each on harness_sales or harness_soccer.
 # A read starts with SELECT or WITH and holds no word that writes. What could hide a statement from this test is refused:
-# a MAGIC line, a block comment, and a -- after a quote on the same line. It also refuses some ordinary reads: one with a word
+# a MAGIC line, a block comment, and a -- after a quote on the same line, unless that
+# quote is the only one before it and comes right after a -. It also refuses some ordinary reads: one with a word
 # that writes in a text, such as 'insert', and one with the function replace().
 # The old names are refused in every file a learner runs, reads or types for C6, in any letter case, with or without backticks:
 #   soccer_lab anywhere as a word; sales before a dot or a slash, after workspace and a dot, and after SCHEMA or DATABASE, with
 #   or without IF EXISTS or IF NOT EXISTS; and USE sales or IN sales when a semicolon follows.
-# Not caught: a statement hidden by a text over two lines whose second line starts with --; what a function does; an old name
-# on another line than the word before it; and the word sales in prose. The SQL is not run.
+# Not caught: a statement hidden by a text that starts right after a -, as in SELECT -'--', or by a text over two lines whose
+# second line starts with --; what a function does; an old name
+# on another line than the word before it, or after a tab; and the word sales in prose. The SQL is not run.
 # Then faults are planted in a copy, and each must be refused. Run from the repo root.
 set -u
 fail=0
