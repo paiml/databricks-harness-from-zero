@@ -15,7 +15,7 @@ metadata:
     - It can refuse a safe call. A prod target variable set anywhere in a call that also deploys is refused, even when the deploy names dev.
 equations:
   refuse:
-    formula: guard(call) = 2 when call matches a refused pattern or is not JSON, else 0
+    formula: guard(call) = 2 when call matches a refused pattern or is not a JSON object, else 0
     domain: call, one PreToolUse event as JSON on stdin
     codomain: exit code in {0, 2}
     invariants:
@@ -30,7 +30,7 @@ proof_obligations:
     applies_to: refuse
   - id: HOOK-PRE-002
     type: precondition
-    property: DROP and DELETE FROM statements are refused
+    property: DROP and DELETE FROM statements are refused in the forms FALSIFY-HOOK-002 lists
     formal: drop_or_delete_from(call) implies guard(call) = 2
     applies_to: refuse
   - id: HOOK-PRE-003
