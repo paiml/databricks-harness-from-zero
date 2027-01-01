@@ -4,8 +4,8 @@
 set -eu
 settings=.claude/settings.json
 fail=0; ok=0
-jq -e . "$settings" > /dev/null || { echo "FAIL: settings.json is not valid JSON"; exit 1; }
-echo "ok    settings.json is valid JSON"
+sh scripts/json_check.sh "$settings" > /dev/null || { echo "FAIL: settings.json is not one valid JSON document"; exit 1; }
+echo "ok    settings.json is one valid JSON document"
 
 # rules LIST: the Bash rules of a list, one a line, each space written as ? so that the shell does not split a rule.
 rules() { jq -r ".permissions.$1[]" "$settings" | sed 's/^Bash(//; s/)$//' | tr ' ' '?'; }

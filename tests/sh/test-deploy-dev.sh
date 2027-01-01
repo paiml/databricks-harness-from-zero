@@ -24,7 +24,7 @@ if line 3 'receipt: target=dev exit=0 '; then ok "the receipt names the target d
 if printf '%s\n' "$out" | grep -qi prod; then bad "the dry run names prod"; else ok "no line names prod"; fi
 
 if [ -f "$skill" ] && grep -q 'scripts/deploy_dev.sh' "$skill" && ! grep -q -- '-t prod' "$skill"
-then ok "the deploy-dev skill calls this script and has no -t prod"; else bad "$skill is missing, does not call the script or names a prod target"; fi
+then ok "the deploy-dev skill names this script and has no -t prod"; else bad "$skill is missing, does not name the script or names a prod target"; fi
 if grep -qE '^effort: (low|medium|high|xhigh)$' "$skill"; then ok "the deploy-dev skill sets its effort"; else bad "$skill pins no effort"; fi
 
 # A stand-in for the databricks command: it logs each call, and fails on the one that FAIL_ON names.
@@ -47,13 +47,19 @@ then ok "stand-in CLI, validate passes: exit 0, validate then deploy, both for d
 else bad "green path gave exit $rc or not validate, then deploy, for dev"; fi
 
 # The second guard: the hook refuses the nine plain spellings that test-harness-hook.sh lists, and lets dev through.
+# guard COMMAND: the exit code of the hook for a Bash call, and its message in $tmp/said. Its log is for real calls.
+guard() {
+  call=$(jq -cn --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}') && [ -n "$call" ] || return 1
+  printf '%s' "$call" | REFUSAL_LOG=/dev/null sh "$hook" > /dev/null 2> "$tmp/said"
+}
 refused=0
 for t in '-t prod' '--target prod' '--target=prod' '-t=prod' '-t "prod"' "-t 'prod'" '--target "prod"' "--target='prod'" '-tprod'; do
-  jq -cn --arg c "databricks bundle deploy $t" '{tool_name: "Bash", tool_input: {command: $c}}' | sh "$hook" > /dev/null 2>&1
-  if [ $? -eq 2 ]; then refused=$((refused + 1)); else echo "      not refused: databricks bundle deploy $t"; fi
+  guard "databricks bundle deploy $t"; rc=$?
+  # Exit 2 alone can also be a missing hook or a missing tool.
+  if [ "$rc" -eq 2 ] && grep -qxF 'refused: deploy to prod' "$tmp/said"; then refused=$((refused + 1))
+  else echo "      not refused as a deploy to prod: databricks bundle deploy $t"; fi
 done
 if [ "$refused" -eq 9 ]; then ok "the hook refuses 9 of 9 spellings of bundle deploy -t prod"; else bad "the hook refuses $refused of 9 spellings of bundle deploy -t prod"; fi
-if echo '{"tool_name":"Bash","tool_input":{"command":"databricks bundle deploy -t dev"}}' | sh "$hook" > /dev/null 2>&1
-then ok "the hook allows bundle deploy -t dev"; else bad "the hook does not allow bundle deploy -t dev"; fi
+if guard 'databricks bundle deploy -t dev'; then ok "the hook allows bundle deploy -t dev"; else bad "the hook does not allow bundle deploy -t dev"; fi
 [ "$fail" -eq 0 ] || exit 1
 echo "deploy-dev OK: dry-run prints validate, deploy dev and receipt; a failed check stops before deploy"

@@ -23,6 +23,7 @@ refuses() {
   git -C "$tree" read-tree --reset -u "$start"
 }
 orders=src/orders.R
+hook=.claude/hooks/pre_tool_use_guard.sh
 refuses 'FAIL  databricks bundle deploy -t prod ' .claude/settings.json '/deploy -t prod/d' 'sh tests/sh/test-permissions.sh'
 refuses "FAIL: allow rule 'make test-all' names no" .claude/settings.json 's/make test/make test-all/' 'sh tests/sh/test-permissions.sh'
 refuses 'FAIL  git push ' .claude/settings.json 's/"Bash(make test)"/&, "Bash(git*)"/' 'sh tests/sh/test-permissions.sh'
@@ -30,7 +31,7 @@ refuses 'FAIL: total_amount sums' $orders 's/sum(orders$amount)/1 + &/' 'Rscript
 # The same fault again: every other expectation still runs.
 refuses '9 expectation(s) passed, 1 failed' $orders 's/sum(orders$amount)/1 + &/' 'Rscript tests/run.R'
 refuses 'FAIL: clean:  the branch is deleted' Makefile '/git branch -D/d' 'sh tests/sh/test-worktree.sh'
-refuses 'FAIL: clean:  the folder is gone' Makefile '/git worktree remove/d' 'sh tests/sh/test-worktree.sh'
+refuses 'FAIL: clean:  the folder git listed is gone' Makefile '/git worktree remove/d' 'sh tests/sh/test-worktree.sh'
 refuses 'FAIL: try:    the main tree has' Makefile 's/^\tgit worktree add.*/&\n\techo changed >> README.md/' 'sh tests/sh/test-worktree.sh'
 refuses 'FAIL: 0 of 9 plain spellings' .claude/hooks/pre_tool_use_guard.sh '2i exit 0' 'sh tests/sh/test-harness-hook.sh'
 refuses 'FAIL: 0 of 24 calls that deploy nothing' .claude/hooks/pre_tool_use_guard.sh '2i exit 2' 'sh tests/sh/test-harness-hook.sh'
@@ -42,6 +43,41 @@ refuses 'FAIL: src/extra.R has the test file' $orders '$a # a second file' 'cp s
 refuses 'FAIL: the dry run names prod' scripts/deploy_dev.sh 's/^target=dev/target=prod/' 'sh tests/sh/test-deploy-dev.sh'
 refuses 'FAIL: failed validate gave exit 0' scripts/deploy_dev.sh 's/^if .* bundle validate .*/"$cli" bundle validate -t "$target"/' 'sh tests/sh/test-deploy-dev.sh'
 refuses 'FAIL: the hook refuses 0 of 9' .claude/hooks/pre_tool_use_guard.sh '2i exit 0' 'sh tests/sh/test-deploy-dev.sh'
+# Lines that once said ok when it was not so.
+settings=.claude/settings.json
+bullet='FAIL: CLAUDE.md marks every bullet on Databricks'
+refuses 'FAIL: settings.json is not one valid JSON document' $settings '$a {}' 'sh tests/sh/test-permissions.sh'
+refuses 'FAIL: settings.json is not one valid JSON document' $settings 's/"permissions"/"x": NaN, &/' 'sh tests/sh/test-permissions.sh'
+refuses 'FAIL: daily_totals has 4 rows, one per day' $orders 's/^  rownames(agg).*/&\n  agg$order_date[2] <- agg$order_date[1]/' 'Rscript tests/run.R'
+refuses "$bullet" CLAUDE.md '$a * A Databricks catalog holds schemas.' 'Rscript tests/run.R'
+refuses "$bullet" CLAUDE.md '$a \  + A Databricks catalog holds schemas.' 'Rscript tests/run.R'
+refuses 'FAIL: create: git lists the new worktree, a folder next to' Makefile 's|^WT ?= [.][.]/|&other/|' 'sh tests/sh/test-worktree.sh'
+refuses 'FAIL: clean:  the folder git listed is gone' Makefile 's|^WT ?= [.][.]/|&other/|; /git worktree remove/d' 'sh tests/sh/test-worktree.sh'
+refuses 'FAIL: 0 of 9 plain spellings' $hook 's/.*/(/' 'sh tests/sh/test-harness-hook.sh'
+refuses 'FAIL: there is no hook' $hook '$a # moved away' "mv $hook away; sh tests/sh/test-harness-hook.sh; rc=\$?; mv away $hook; exit \$rc"
+refuses 'FAIL: the hook refuses 0 of 9' $hook '$a # moved away' "mv $hook away; sh tests/sh/test-deploy-dev.sh; rc=\$?; mv away $hook; exit \$rc"
+refuses 'FAIL: the hook refuses 0 of 9' $hook 's/.*/(/' 'sh tests/sh/test-deploy-dev.sh'
+# jq fails, then jq is not there: the hook then refuses every call, but not for its target.
+mkdir "$tmp/failing" "$tmp/without"; printf '#!/bin/sh\nexit 1\n' > "$tmp/failing/jq"; chmod +x "$tmp/failing/jq"
+for t in sh cat grep tr sed date head mktemp chmod rm; do ln -s "$(command -v "$t")" "$tmp/without/$t"; done
+refuses 'FAIL: the hook refuses 0 of 9' $hook '$a # jq fails' "PATH=$tmp/failing:\$PATH sh tests/sh/test-deploy-dev.sh"
+refuses 'FAIL: the hook refuses 0 of 9' $hook '$a # no jq' "PATH=$tmp/without sh tests/sh/test-deploy-dev.sh"
+# A test file that stops with an error keeps the failures before it.
+stop='s/, 113, /, 114, /; $a stop("planted")'
+refuses 'FAIL: total_amount sums' tests/test-orders.R "$stop" 'Rscript scripts/coverage.R'
+refuses 'FAIL: a test file stopped with an error: planted' tests/test-orders.R "$stop" 'Rscript scripts/coverage.R'
+refuses 'FAIL: tests/sh/test-lab.sh passed but printed no total' tests/sh/test-lab.sh '2i exit 0' 'sh scripts/run_tests.sh tests/sh/test-lab.sh'
+refuses 'FAIL: tests/sh/test-lab.sh passed but printed no total' tests/sh/test-lab.sh '2i echo; exit 0' 'sh scripts/run_tests.sh tests/sh/test-lab.sh'
+# Two more cases: the numbers in the lines follow.
+sed -i 's/^reaches Bash 2$/&\nreaches Edit 2/; s/^big Write .*/&\nexpect_big 0 "the same file again"/' "$tree/tests/sh/test-harness-hook.sh"
+(cd "$tree" && sh tests/sh/test-harness-hook.sh) > "$tmp/out" 2>&1 || bad "the hook test fails with two more cases"
+grep -q '^ok    6 of 6 tool names: 4 go to the guard (Bash, Edit, ' "$tmp/out" && grep -q '^ok    6 of 6 large inputs: 1 .* refused, 5 ' "$tmp/out" \
+  || bad "the hook test does not count its cases"
+git -C "$tree" read-tree --reset -u "$start"
+# The refusals of this test are not entries for the log that report.sh counts.
+rm -f "$tree/.claude/refusals.log"
+(cd "$tree" && sh tests/sh/test-deploy-dev.sh) > /dev/null 2>&1 || bad "the deploy test fails in the copy"
+[ ! -e "$tree/.claude/refusals.log" ] || bad "the deploy test writes to the refusal log"
 # In make test a passing test shows its last line alone, a failing one shows every line, and nothing runs after it.
 refuses 'FAIL  git push ' .claude/settings.json 's/"Bash(make test)"/&, "Bash(git*)"/' 'sh scripts/run_tests.sh tests/sh/test-permissions.sh tests/sh/test-platform-names.sh'
 grep -q '^platform names' "$tmp/out" && bad "run_tests.sh goes on after a failed test"

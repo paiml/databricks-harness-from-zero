@@ -12,5 +12,5 @@ table <- sub(".*FROM ([A-Za-z_.]+).*", "\\1", grep("FROM ", sql, value = TRUE)[1
 expect_equal(any(grepl(table, claude, fixed = TRUE)), TRUE, "CLAUDE.md names the table daily_totals.sql reads")
 
 # Every Databricks product-behaviour bullet must carry a VERIFY mark.
-product <- grepl("^- ", claude) & grepl("databricks|catalog|warehouse|unity", claude, ignore.case = TRUE)
+product <- grepl("^[[:space:]]*[-*+] ", claude) & grepl("databricks|catalog|warehouse|unity", claude, ignore.case = TRUE)
 expect_equal(all(grepl("VERIFY", claude[product], fixed = TRUE)), TRUE, "CLAUDE.md marks every bullet on Databricks with VERIFY")

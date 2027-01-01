@@ -1,6 +1,6 @@
 == 1.2.4
 $ sh tests/sh/test-permissions.sh
-ok    settings.json is valid JSON
+ok    settings.json is one valid JSON document
 ok    allow rule 'make test' names a Makefile target
 ok    databricks bundle validate -t dev   deny: no   ask: no   allow: yes  -> allow
 ok    make test                           deny: no   ask: no   allow: yes  -> allow
@@ -34,7 +34,7 @@ ok    try:    in the worktree, break README.md and add draft.txt
 ok    try:    the main tree has the same commit, status and diff as before
 ok    clean:  make dev-worktree-clean exits 0
 ok    clean:  git no longer lists the worktree
-ok    clean:  the folder is gone
+ok    clean:  the folder git listed is gone
 ok    clean:  the branch is deleted
 worktree OK: create, list and clean
 == 2.1.5
@@ -51,7 +51,7 @@ group 1: SQL (FALSIFY-HOOK-002)
       exit 2  mcp__warehouse__run: DROP TABLE x
 ok    22 of 22 statements that drop, delete, insert or create refused, exit 2
 ok    5 of 5 commands and reads with no DROP or DELETE statement allowed, exit 0
-ok    5 of 5 tool names: settings.json sends Bash, Write and the SQL tool to the guard, not 2 others
+ok    5 of 5 tool names: 3 go to the guard (Bash, Write, mcp__dbsql__execute_sql), 2 do not
 group 2: bundle commands (FALSIFY-HOOK-001)
       exit 2  Bash: databricks bundle deploy -t prod
       exit 2  Bash: databricks bundle deploy --target prod
@@ -72,7 +72,7 @@ ok    7 of 7 safe calls refused too, exit 2: the guard reads the text and cannot
 group 3: input the guard cannot check (FALSIFY-HOOK-003)
       exit 2  not JSON: DROP TABLE sales.orders
 ok    4 of 4 inputs that are not one readable tool call refused, exit 2
-ok    5 of 5 large inputs: text over the size limit refused, the four others allowed
+ok    5 of 5 large inputs: 1 over the size limit refused, 4 others allowed
 ok    6 of 6 runs of ls: refused when cat, jq, grep, tr or sed is missing, allowed when none is
 hook OK: 129 of 129 cases exit as expected
 == 3.1.5
@@ -94,7 +94,7 @@ ok    the dry run exits 0 and prints 3 lines:
 ok    line 1 validates dev, line 2 deploys to dev
 ok    the receipt names the target dev and exit 0
 ok    no line names prod
-ok    the deploy-dev skill calls this script and has no -t prod
+ok    the deploy-dev skill names this script and has no -t prod
 ok    the deploy-dev skill sets its effort
 ok    stand-in CLI, validate fails: exit 1, deploy is not called, receipt: target=dev exit=1
 ok    stand-in CLI, validate passes: exit 0, validate then deploy, both for dev

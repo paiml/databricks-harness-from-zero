@@ -13,7 +13,7 @@ fmt:
 lint:
 	sh scripts/lint.sh
 
-# Each test shows its last line here. Run one on its own, such as sh tests/sh/test-permissions.sh, for a line per check.
+# Each test shows its last line here, the total. The tests of the terminal demos (docs/c6) print a line per check when run alone.
 test:
 	sh scripts/run_tests.sh tests/run.R tests/sh/test-platform-names.sh tests/sh/test-permissions.sh tests/sh/test-worktree.sh tests/sh/test-harness-hook.sh tests/sh/test-stop-hook.sh tests/sh/test-coverage.sh tests/sh/test-contract.sh tests/sh/test-deploy-dev.sh tests/sh/test-uc-reviewer.sh tests/sh/test-report.sh tests/sh/test-lab.sh tests/sh/test-c6-lab1.sh tests/sh/test-c6-labs.sh tests/sh/test-c6-demos.sh tests/sh/test-check-lines.sh
 
