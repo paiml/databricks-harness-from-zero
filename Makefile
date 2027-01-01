@@ -56,9 +56,10 @@ contract-shapes:
 comply:
 	pmat comply check
 
-# Plants a fault for each of the three, and each must fail.
+# Plants a fault for each of the three, and each must fail. Then lesson 1.1.5 as the guide shows it, which runs make gate.
 test-ci-checks:
 	sh tests/sh/test-ci-checks.sh
+	sh tests/sh/test-gate-demo.sh
 
 # L07: covr line coverage over src/ must be 100 percent. covr lives in the user library. VERIFY: covr behaviour assumed, not checked against the installed version.
 gate-coverage:

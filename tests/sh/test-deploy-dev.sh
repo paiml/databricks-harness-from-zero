@@ -17,7 +17,9 @@ printf '%s\n' "$out" | sed 's/^/        /; s/ seconds=[0-9]*$/ seconds=N/'
 # line N TEXT: line N of the dry run starts with TEXT.
 line() { printf '%s\n' "$out" | sed -n "$1p" | grep -q -- "^$2"; }
 if line 1 'validate: databricks bundle validate -t dev$' && line 2 'deploy: databricks bundle deploy -t dev$'
-then ok "it names validate for dev first, then deploy for dev"; else bad "the dry run does not name validate -t dev, then deploy -t dev"; fi
+then ok "line 1 validates dev, line 2 deploys to dev"
+else bad "the dry run does not name validate -t dev, then deploy -t dev"
+fi
 if line 3 'receipt: target=dev exit=0 '; then ok "the receipt names the target dev and exit 0"; else bad "the dry run lacks the receipt for dev and exit 0"; fi
 if printf '%s\n' "$out" | grep -qi prod; then bad "the dry run names prod"; else ok "no line names prod"; fi
 

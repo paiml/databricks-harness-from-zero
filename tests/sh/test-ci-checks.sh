@@ -10,10 +10,13 @@ trap 'rm -rf "${tmp:?}"' EXIT
 trap 'exit 1' INT TERM
 tree=$tmp/tree
 # A clone with its own index, the files as they are here, and the two things the checks read from the git setup.
+# The blank line added to a JSON file stands for an edit that is not committed: the copy is then not HEAD, and must still pass.
 git clone -q . "$tree" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$tree" \
   && git -C "$tree" update-ref refs/remotes/origin/main "$(git rev-parse origin/main)" \
   && git -C "$tree" remote set-url origin "$(git remote get-url origin)" \
+  && echo >> "$tree/.claude/settings.json" \
   && git -C "$tree" add -A || { echo "FAIL: could not copy the repo"; exit 1; }
+start=$(git -C "$tree" write-tree)
 # No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
 run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored. No step here needs a condition.
@@ -108,7 +111,8 @@ passes json-check
 # Nothing to check, or nothing to check it with, is not a pass.
 git -C "$tree" rm -q --cached -- ':(icase)*.json'
 if run json-check || ! grep -q 'no tracked JSON' "$tmp/out"; then bad "json-check passes with no tracked JSON file"; else echo "json-check refuses: no tracked JSON file"; fi
-git -C "$tree" clean -fdq && git -C "$tree" checkout -q HEAD -- '*.json'
+git -C "$tree" clean -fdq && git -C "$tree" read-tree --reset -u "$start"
+git -C "$tree" diff --quiet HEAD -- .claude/settings.json && bad "putting the JSON files back lost an edit that is not committed"
 mkdir "$tmp/bin"; for t in sh git mktemp rm; do ln -s "$(command -v "$t")" "$tmp/bin/$t"; done
 if (cd "$tree" && PATH="$tmp/bin" sh scripts/json_check.sh) > "$tmp/out" 2>&1 || ! grep -q 'node is not installed' "$tmp/out"
 then bad "json-check does not say that node is missing"; else echo "json-check refuses: a machine without node"; fi

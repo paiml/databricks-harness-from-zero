@@ -8,5 +8,11 @@ trap 'rm -f "${out:?}"' EXIT
 trap 'exit 1' INT TERM
 for t in "$@"; do
   case $t in *.R) run=Rscript ;; *) run=sh ;; esac
-  if "$run" "$t" > "$out" 2>&1; then tail -n 1 "$out"; else cat "$out"; echo "FAIL: $t"; exit 1; fi
+  if "$run" "$t" > "$out" 2>&1; then
+    tail -n 1 "$out"
+  else
+    cat "$out"
+    echo "FAIL: $t"
+    exit 1
+  fi
 done

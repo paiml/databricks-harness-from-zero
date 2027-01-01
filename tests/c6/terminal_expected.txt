@@ -91,7 +91,7 @@ ok    the dry run exits 0 and prints 3 lines:
         validate: databricks bundle validate -t dev
         deploy: databricks bundle deploy -t dev
         receipt: target=dev exit=0 seconds=N
-ok    it names validate for dev first, then deploy for dev
+ok    line 1 validates dev, line 2 deploys to dev
 ok    the receipt names the target dev and exit 0
 ok    no line names prod
 ok    the deploy-dev skill calls this script and has no -t prod

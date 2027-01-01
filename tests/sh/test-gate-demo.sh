@@ -22,8 +22,15 @@ while IFS= read -r c; do
 done < "$tmp/commands" > "$tmp/run.sh"
 { echo "== 1.1.5"; (cd "$tmp/repo" && sh "$tmp/run.sh" < /dev/null 2> "$tmp/err"); } \
   | grep -v "^Preparing worktree" | sed -E 's/^(HEAD is now at )[0-9a-f]{7,40} /\1<commit> /' > "$tmp/printed"
-if [ "${1:-}" = --print ]; then cat "$tmp/printed"; exit 0; fi
-diff "$expected" "$tmp/printed" || { cat "$tmp/err"; echo "FAIL: demo 1.1.5 differs from $expected"; exit 1; }
+if [ "${1:-}" = --print ]; then
+  cat "$tmp/printed"
+  exit 0
+fi
+if ! diff "$expected" "$tmp/printed"; then
+  cat "$tmp/err"
+  echo "FAIL: demo 1.1.5 differs from $expected"
+  exit 1
+fi
 # A stored red run would be compared too, so both must be green, with five checks and four.
 [ "$(grep -cxF 'exit code 0' "$expected")" -eq 2 ] || { echo "FAIL: $expected does not hold two green runs"; exit 1; }
 [ "$(sed -n 's/^gate: *//p' "$expected" | awk '{ print NF }' | tr '\n' ' ')" = "5 4 " ] || { echo "FAIL: $expected does not show five checks, then four"; exit 1; }
