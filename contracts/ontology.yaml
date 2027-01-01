@@ -14,6 +14,9 @@ schema: ont-sigma-v1
 concepts:
   Contract: {doc: "a pv contract file under contracts/"}
   Test: {doc: "a labelled shell test that would refute a contract"}
+  DemoSet: {doc: "the lesson demos, grouped by what backs each one"}
+  ComparedDemo: {doc: "a demo whose printed output a test compares with a stored file"}
+  PartlyCheckedDemo: {doc: "a demo with a part that no test checks; not_checked names it"}
 
 roles:
   falsified_by: {domain: Contract, range: Test, symmetric: false, acyclic: false, doc: "the test that would refute the contract"}
@@ -27,12 +30,15 @@ agents:
 
 entity_types:
   - {name: pv-contract, extractor: pv_contract, implemented: true}
+  - {name: json, extractor: json, implemented: true}
 
 extractors:
   - {name: pv_contract, reader: ontology/extract/pv_contract.rs, implemented: true}
+  - {name: json, reader: ontology/extract/json.rs, implemented: true}
 
 entity_type_target_class:
   pv-contract: ont:Contract
+  json: ~
 
 readers:
   metadata: pv validate, pmat comply check

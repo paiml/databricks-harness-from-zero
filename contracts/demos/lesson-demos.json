@@ -1,0 +1,117 @@
+{
+  "run_on_databricks": false,
+  "terminal_output_compared": [
+    {
+      "lesson": "1.2.4",
+      "guide": "1.2.4 Allow, ask, deny",
+      "file": ".claude/settings.json",
+      "test": "tests/sh/test-c6-demos.sh"
+    },
+    {
+      "lesson": "1.3.4",
+      "guide": "1.3.4 One stage, one test",
+      "file": "src/orders.R",
+      "test": "tests/sh/test-c6-demos.sh"
+    },
+    {
+      "lesson": "1.3.5",
+      "guide": "1.3.5 A worktree holds one attempt",
+      "file": "tests/sh/test-worktree.sh",
+      "test": "tests/sh/test-c6-demos.sh"
+    },
+    {
+      "lesson": "2.1.5",
+      "guide": "2.1.5 Red on a planted bad case",
+      "file": "scripts/lab_check.sh",
+      "test": "tests/sh/test-c6-demos.sh"
+    },
+    {
+      "lesson": "2.2.4",
+      "guide": "2.2.4 The hook refuses destructive SQL",
+      "file": ".claude/hooks/pre_tool_use_guard.sh",
+      "test": "tests/sh/test-c6-demos.sh"
+    },
+    {
+      "lesson": "3.1.5",
+      "guide": "3.1.5 Coverage is a gate number",
+      "file": "scripts/coverage.R",
+      "test": "tests/sh/test-c6-demos.sh"
+    },
+    {
+      "lesson": "3.2.5",
+      "guide": "3.2.5 Dev only, refused elsewhere",
+      "file": "scripts/deploy_dev.sh",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "a real deploy. The test uses a stand-in for the databricks command."
+    }
+  ],
+  "sql_checked_in_duckdb": [
+    {
+      "lesson": "1.2.5",
+      "guide": "1.2.5 Read before you write",
+      "file": "src/sql/daily_totals.sql",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "the same query on Databricks."
+    },
+    {
+      "lesson": "2.1.3",
+      "guide": "2.1.3 Expectations that fail loudly",
+      "file": "src/sql/gate_expectations.sql",
+      "test": "tests/sh/test-c6-labs.sh",
+      "not_checked": "assert_true on Databricks. duckdb has none, so the test defines a stand-in."
+    },
+    {
+      "lesson": "3.1.4",
+      "guide": "3.1.4 Score on seasons never seen",
+      "file": "notebooks/c6_heldout.sql",
+      "test": "tests/sh/test-c6-labs.sh",
+      "not_checked": "the same query on Databricks."
+    },
+    {
+      "lesson": "3.2.3",
+      "guide": "3.2.3 Drift, season by season",
+      "file": "notebooks/c6_season_drift.sql",
+      "test": "tests/sh/test-c6-labs.sh",
+      "not_checked": "the same query on Databricks."
+    }
+  ],
+  "page_steps_not_run": [
+    {
+      "lesson": "1.1.3",
+      "guide": "1.1.3 The dev target in the tree",
+      "file": "databricks.yml",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "validate, deploy and the workspace tree. The test reads the dev target in the file."
+    },
+    {
+      "lesson": "1.2.3",
+      "guide": "1.2.3 Grants match the tool list",
+      "file": "notebooks/c6_grants.sql",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "the grant itself and what SHOW GRANTS prints. The test compares the text of the statements."
+    },
+    {
+      "lesson": "1.3.3",
+      "guide": "1.3.3 Each save is a revision",
+      "file": "notebooks/c6_stage_units.sql",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "version history, compare and restore. The test runs the notebook SQL in duckdb."
+    },
+    {
+      "lesson": "2.2.3",
+      "guide": "2.2.3 Secrets stay in the scope",
+      "file": "notebooks/c6_secret_redaction.sql",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "that the cell shows [REDACTED]. The test compares the text of the statement and looks for a value."
+    }
+  ],
+  "terminal_output_not_compared": [
+    {
+      "lesson": "1.1.5",
+      "guide": "1.1.5 make gate, with and without",
+      "file": "Makefile",
+      "test": "tests/sh/test-c6-demos.sh",
+      "not_checked": "what either run prints, and the four checks at tag L01. The test counts the five checks here."
+    }
+  ]
+}

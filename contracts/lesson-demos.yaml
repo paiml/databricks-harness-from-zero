@@ -1,131 +1,76 @@
+# The 16 lesson demos, listed in contracts/demos/lesson-demos.json and grouped by what backs each one:
+#   terminal_output_compared      a test runs the command and compares what it prints with tests/c6/terminal_expected.txt
+#   sql_checked_in_duckdb         a test runs the SQL in duckdb on the fixtures, not on Databricks, and checks the result
+#   page_steps_not_run            nobody has done the workspace steps; a test reads only the file
+#   terminal_output_not_compared  a terminal demo whose output no test compares
+# run_on_databricks changes only after someone has followed the guide in a workspace.
 metadata:
   version: 1.0.0
   kind: pattern
   created: '2027-01-01'
   author: PAIML Engineering
-  description: The 16 lesson demos, each with its file, its guide section, the test behind it and what that test proves. None has been run on Databricks yet.
+  description: The 16 lesson demos, each with its file, its guide section, its test and what that test proves. None has been run on Databricks yet.
   references:
+    - contracts/demos/lesson-demos.json
     - docs/c6/RUN-ON-DATABRICKS.md
     - tests/c6/terminal_expected.txt
     - tests/sh/test-demo-contract.sh
 
-# Checked by `pv lint contracts --gate shapes`: each contract here has one id, one file and the kind this repo uses.
+entity: {type: json, ref: contracts/demos/lesson-demos.json}
+vocabulary:
+  prefix: demo
+  root_class: ont:DemoSet
+  nested:
+    terminal_output_compared: ont:ComparedDemo
+    sql_checked_in_duckdb: ont:PartlyCheckedDemo
+    page_steps_not_run: ont:PartlyCheckedDemo
+    terminal_output_not_compared: ont:PartlyCheckedDemo
+
+# `pv lint contracts --gate shapes` checks the form of each contract and each demo. A closed shape refuses a field it
+# does not list. That an entry is true is checked by tests/sh/test-demo-contract.sh, not by pv.
 shapes:
   - id: harness-contract-identity
     targetClass: ont:Contract
     properties:
-    - {path: ont:id, minCount: 1, maxCount: 1}
-    - {path: ont:file, minCount: 1, maxCount: 1}
-    - {path: ont:kind, minCount: 1, maxCount: 1, in: [pattern]}
-
-# Change this only after someone has followed the guide in a workspace.
-run_on_databricks: false
-
-# evidence is one of:
-#   terminal-output-compared      the test runs the command and compares what it prints with tests/c6/terminal_expected.txt
-#   sql-checked-in-duckdb         the test runs the SQL in duckdb on the fixtures, not on Databricks
-#   page-steps-not-run            nobody has done the workspace steps; the test covers only what not_checked leaves out
-#   terminal-output-not-compared  a terminal demo whose output no test compares
-demos:
-  - lesson: '1.1.3'
-    guide: 1.1.3 The dev target in the tree
-    file: databricks.yml
-    test: tests/sh/test-c6-demos.sh
-    evidence: page-steps-not-run
-    not_checked: validate, deploy and the workspace tree. The test checks only that the guide has this section.
-  - lesson: '1.1.5'
-    guide: 1.1.5 make gate, with and without
-    file: Makefile
-    test: tests/sh/test-demo-contract.sh
-    evidence: terminal-output-not-compared
-    not_checked: what either run prints, and the four checks at tag L01. The test counts the five checks here.
-  - lesson: '1.2.3'
-    guide: 1.2.3 Grants match the tool list
-    file: notebooks/c6_grants.sql
-    test: tests/sh/test-c6-demos.sh
-    evidence: page-steps-not-run
-    not_checked: the grant itself and what SHOW GRANTS prints. The test compares the text of the statements.
-  - lesson: '1.2.4'
-    guide: 1.2.4 Allow, ask, deny
-    file: .claude/settings.json
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-  - lesson: '1.2.5'
-    guide: 1.2.5 Read before you write
-    file: src/sql/daily_totals.sql
-    test: tests/sh/test-c6-demos.sh
-    evidence: sql-checked-in-duckdb
-    not_checked: the same query on Databricks.
-  - lesson: '1.3.3'
-    guide: 1.3.3 Each save is a revision
-    file: notebooks/c6_stage_units.sql
-    test: tests/sh/test-c6-demos.sh
-    evidence: page-steps-not-run
-    not_checked: version history, compare and restore. The test runs the notebook SQL in duckdb.
-  - lesson: '1.3.4'
-    guide: 1.3.4 One stage, one test
-    file: src/orders.R
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-  - lesson: '1.3.5'
-    guide: 1.3.5 A worktree holds one attempt
-    file: tests/sh/test-worktree.sh
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-  - lesson: '2.1.3'
-    guide: 2.1.3 Expectations that fail loudly
-    file: src/sql/gate_expectations.sql
-    test: tests/sh/test-c6-labs.sh
-    evidence: sql-checked-in-duckdb
-    not_checked: assert_true on Databricks. duckdb has none, so the test defines a stand-in.
-  - lesson: '2.1.5'
-    guide: 2.1.5 Red on a planted bad case
-    file: scripts/lab_check.sh
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-  - lesson: '2.2.3'
-    guide: 2.2.3 Secrets stay in the scope
-    file: notebooks/c6_secret_redaction.sql
-    test: tests/sh/test-c6-demos.sh
-    evidence: page-steps-not-run
-    not_checked: that the cell shows [REDACTED]. The test compares the text of the statement and looks for a value.
-  - lesson: '2.2.4'
-    guide: 2.2.4 The hook refuses destructive SQL
-    file: .claude/hooks/pre_tool_use_guard.sh
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-  - lesson: '3.1.4'
-    guide: 3.1.4 Score on seasons never seen
-    file: notebooks/c6_heldout.sql
-    test: tests/sh/test-c6-labs.sh
-    evidence: sql-checked-in-duckdb
-    not_checked: the same query on Databricks.
-  - lesson: '3.1.5'
-    guide: 3.1.5 Coverage is a gate number
-    file: scripts/coverage.R
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-  - lesson: '3.2.3'
-    guide: 3.2.3 Drift, season by season
-    file: notebooks/c6_season_drift.sql
-    test: tests/sh/test-c6-labs.sh
-    evidence: sql-checked-in-duckdb
-    not_checked: the same query on Databricks.
-  - lesson: '3.2.5'
-    guide: 3.2.5 Dev only, refused elsewhere
-    file: scripts/deploy_dev.sh
-    test: tests/sh/test-c6-demos.sh
-    evidence: terminal-output-compared
-    not_checked: a real deploy. The test uses a stand-in for the databricks command.
+      - {path: ont:id, minCount: 1, maxCount: 1}
+      - {path: ont:file, minCount: 1, maxCount: 1}
+      - {path: ont:kind, minCount: 1, maxCount: 1, in: [pattern]}
+  - id: demo-set
+    targetClass: ont:DemoSet
+    closed: true
+    properties:
+      - {path: demo:run_on_databricks, minCount: 1, maxCount: 1, in: [false]}
+      - {path: demo:terminal_output_compared, minCount: 1, class: ont:ComparedDemo}
+      - {path: demo:sql_checked_in_duckdb, minCount: 1, class: ont:PartlyCheckedDemo}
+      - {path: demo:page_steps_not_run, minCount: 1, class: ont:PartlyCheckedDemo}
+      - {path: demo:terminal_output_not_compared, minCount: 1, class: ont:PartlyCheckedDemo}
+  - id: demo-compared
+    targetClass: ont:ComparedDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5]$'}
+      - {path: demo:guide, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5] .'}
+      - {path: demo:file, minCount: 1, maxCount: 1, pattern: '^[A-Za-z.][A-Za-z0-9_./-]+$'}
+      - {path: demo:test, minCount: 1, maxCount: 1, pattern: '^tests/sh/test-[a-z0-9-]+\.sh$'}
+      - {path: demo:not_checked, maxCount: 1, pattern: '\.$'}
+  - id: demo-partly-checked
+    targetClass: ont:PartlyCheckedDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5]$'}
+      - {path: demo:guide, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5] .'}
+      - {path: demo:file, minCount: 1, maxCount: 1, pattern: '^[A-Za-z.][A-Za-z0-9_./-]+$'}
+      - {path: demo:test, minCount: 1, maxCount: 1, pattern: '^tests/sh/test-[a-z0-9-]+\.sh$'}
+      - {path: demo:not_checked, minCount: 1, maxCount: 1, pattern: '\.$'}
 
 equations:
   listed:
     formula: listed(demo) = 1 for each of the 16 lessons
-    domain: demo, one entry of the demos list above
+    domain: demo, one entry of contracts/demos/lesson-demos.json
     codomain: the number of entries with that lesson
     invariants:
       - the file, the test and the guide section of each demo exist
-      - the evidence of each demo is no stronger than its test
+      - each demo is in the group its test earns, no stronger and no weaker
 proof_obligations:
   - id: DEMO-INV-001
     type: invariant
@@ -134,8 +79,8 @@ proof_obligations:
     applies_to: listed
   - id: DEMO-INV-002
     type: invariant
-    property: No demo claims more than its test shows
-    formal: evidence = terminal-output-compared iff the expected file holds the output of the lesson
+    property: Each demo is in the group its test earns
+    formal: group(demo) = the group the guide and its cited test give, seen by running the test
     applies_to: listed
 falsification_tests:
   - id: FALSIFY-DEMO-001
@@ -150,7 +95,7 @@ falsification_tests:
     if_fails: The contract points at nothing
   - id: FALSIFY-DEMO-003
     rule: The evidence matches the test
-    prediction: a page demo marked as compared output is refused, and so is a compared demo marked as anything else
+    prediction: an entry in a stronger or a weaker group is refused, and so is a cited test that does not notice when the file or its result is broken
     test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-003
     if_fails: A demo looks checked when it is not
   - id: FALSIFY-DEMO-004

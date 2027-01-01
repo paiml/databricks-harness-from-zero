@@ -1,30 +1,97 @@
 #!/bin/sh
-# contracts/lesson-demos.yaml names each of the 16 lesson demos once, and everything it names exists.
-# The same checks then run on planted bad copies, and each copy must be refused. Run from the repo root.
+# contracts/demos/lesson-demos.json lists each of the 16 lesson demos once, in the group its evidence earns.
+# The evidence is watched, not read: in a copy of the repo each file, or its result, is broken, and the cited test
+# must notice. Then faults are planted, and each must be refused. Run from the repo root.
 set -u
 fail=0
 bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
-contract=contracts/lesson-demos.yaml
+list=contracts/demos/lesson-demos.json
 guide=docs/c6/RUN-ON-DATABRICKS.md
 printed=tests/c6/terminal_expected.txt
 lessons="1.1.3 1.1.5 1.2.3 1.2.4 1.2.5 1.3.3 1.3.4 1.3.5 2.1.3 2.1.5 2.2.3 2.2.4 3.1.4 3.1.5 3.2.3 3.2.5"
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
+tree=$tmp/tree
+mkdir "$tmp/bin" "$tmp/seen" && cp -R . "$tree" || exit 1
 
-# One line per demo: lesson|guide|file|test|evidence|not_checked
-demos() {
-  awk '
-    function out() { if (v["lesson"] != "") print v["lesson"] "|" v["guide"] "|" v["file"] "|" v["test"] "|" v["evidence"] "|" v["not_checked"]; split("", v) }
-    /^demos:/ { on = 1; next }
-    /^[^ #-]/ { if (on) out(); on = 0 }
-    on && /^ *- / { out() }
-    on { line = $0; sub(/^ *(- )?/, "", line); key = line; sub(/:.*/, "", key); sub(/^[^:]*: */, "", line); gsub(/^\047|\047$/, "", line); v[key] = line }
-    END { if (on) out() }' "$1"
+# A duckdb that gives a wrong answer, and leaves a mark, when its input ends with the file $DEMO_SQL.
+REAL_DUCKDB=$(command -v duckdb) || { echo "FAIL: duckdb is not installed"; exit 1; }
+export REAL_DUCKDB
+cat > "$tmp/bin/duckdb" <<'STUB'
+#!/bin/sh
+for a in "$@"; do [ "$a" = -c ] && exec "$REAL_DUCKDB" "$@"; done
+in=$(mktemp) || exit 1
+trap 'rm -f "$in"' EXIT
+cat > "$in"
+if tail -c "$(wc -c < "$DEMO_SQL")" "$in" | cmp -s - "$DEMO_SQL"; then echo ran > "$DEMO_MARK"; echo broken; exit 0; fi
+"$REAL_DUCKDB" "$@" < "$in"
+STUB
+chmod +x "$tmp/bin/duckdb"
+
+# Each look at the copy is done once and remembered. $edit names the planted change to the copy, if any.
+edit=none
+once() {
+  key=$tmp/seen/$(printf '%s' "$edit $*" | tr -c 'A-Za-z0-9.-' _)
+  [ -f "$key" ] || { if "$@"; then echo yes; else echo no; fi > "$key"; }
+  [ "$(cat "$key")" = yes ]
 }
+passes() { (cd "$tree" && sh "$1") > "$tmp/out" 2>&1 < /dev/null; }
+# with_broken FILE COMMAND...: run COMMAND while FILE holds nonsense, then put FILE back.
+with_broken() {
+  broken=$1; shift
+  cp "$tree/$broken" "$tmp/save"; echo broken > "$tree/$broken"
+  "$@"; rc=$?
+  cp "$tmp/save" "$tree/$broken"
+  return "$rc"
+}
+notices_file() { ! with_broken "$1" passes "$2"; }
+notices_result() {
+  rm -f "$tmp/mark"
+  if PATH="$tmp/bin:$PATH" DEMO_SQL="$tree/$1" DEMO_MARK="$tmp/mark" passes "$2"; then return 1; fi
+  [ -f "$tmp/mark" ]
+}
+# With a line added to the stored output of every demo, the test must fail and name the line of this one.
+notices_output() {
+  seen=$tmp/seen/output-$edit-$(basename "$2")
+  if [ ! -f "$seen" ]; then
+    cp "$tree/$printed" "$tmp/save"
+    awk '{ print } /^== / { print "added to " $0 }' "$tmp/save" > "$tree/$printed"
+    if passes "$2"; then : > "$seen"; else cp "$tmp/out" "$seen"; fi
+    cp "$tmp/save" "$tree/$printed"
+  fi
+  grep -qF "added to == $1" "$seen"
+}
+# The stored output of a demo, and what its commands print now.
+stored() { awk -v l="== $1" '/^== / { on = ($0 == l); next } on' "$printed"; }
+prints() {
+  stored "$1" | sed -n 's/^\$ //p' > "$tmp/commands"
+  while read -r c; do
+    echo "\$ $c"; (cd "$tree" && sh -c "$c") 2>&1 < /dev/null | grep -vE '^(make|Preparing worktree)'
+  done < "$tmp/commands" > "$tmp/prints"
+}
+command_reads() { with_broken "$2" prints "$1"; stored "$1" | cmp -s - "$tmp/prints" && return 1; return 0; }
 
-# Prints one line per problem in contract $1 read with guide $2. No output means no problem.
+# The group a demo belongs in, from the guide: a terminal demo is compared when its output is stored. A browser demo with
+# a reset changes the workspace, so no run on fixtures can stand in for it.
+group_of() {
+  if sed -n '/^## Demos in the terminal/,$p' "$2" | grep -q "^### $1 "; then
+    if grep -qxF "== $1" "$printed"; then echo terminal_output_compared; else echo terminal_output_not_compared; fi
+  elif section "$1" "$2" | grep -qF '**Reset:**'; then echo page_steps_not_run
+  else echo sql_checked_in_duckdb; fi
+}
+section() { awk -v l="### $1 " 'index($0, l) == 1 { on = 1; next } /^##/ { on = 0 } on' "$2"; }
+
+# problems LIST GUIDE [LESSON]: one line per problem. With LESSON, only that demo is looked at in depth.
 problems() {
-  demos "$1" > "$tmp/demos"
+  # A key given twice, or any other form than the one jq writes, could hide an entry.
+  jq . "$1" 2>/dev/null | cmp -s - "$1" || echo "the list is not in the form jq writes"
+  jq -e '(keys - ["run_on_databricks"] | sort) == (["terminal_output_compared", "sql_checked_in_duckdb", "page_steps_not_run", "terminal_output_not_compared"] | sort)
+    and ([del(.run_on_databricks)[][] | (keys - ["not_checked"] == ["file", "guide", "lesson", "test"]) and all(.[]; type == "string" and test("^[^|\\n]*[^|\\s]$"))] | all)' "$1" > /dev/null 2>&1 \
+    || { echo "an entry or a group has a missing, unknown or empty field"; return; }
+  jq -r 'del(.run_on_databricks) | to_entries[] | .key as $group | .value[] | [.lesson, .guide, .file, .test, $group, .not_checked // ""] | join("|")' "$1" > "$tmp/demos"
+# FALSIFY-DEMO-004
+  jq -e '.run_on_databricks == false' "$1" > /dev/null || echo "the list does not say run_on_databricks: false"
+  grep -qF '**Not run on Databricks yet.**' "$2" || echo "the guide does not say it was not run on Databricks"
 # FALSIFY-DEMO-001
   for l in $lessons; do
     n=$(cut -d'|' -f1 "$tmp/demos" | grep -cxF "$l")
@@ -32,62 +99,103 @@ problems() {
   done
   n=$(grep -c . "$tmp/demos")
   [ "$n" -eq 16 ] || echo "$n demos listed, expected 16"
-  while IFS='|' read -r l section file test evidence unchecked; do
+  while IFS='|' read -r l title file test group unchecked <&3; do
+    [ "${3:-$l}" = "$l" ] || continue
 # FALSIFY-DEMO-002
-    case $section in "$l "*) ;; *) echo "$l: guide section [$section] is for another demo" ;; esac
-    grep -qxF "### $section" "$2" || echo "$l: no guide section [$section]"
-    [ -f "$file" ] || echo "$l: no file [$file]"
-    [ -f "$test" ] || echo "$l: no test [$test]"
+    case $title in "$l "*) ;; *) echo "$l: guide section [$title] is for another demo" ;; esac
+    grep -qxF "### $title" "$2" || echo "$l: no guide section [$title]"
+    case $file in /*|*..*) echo "$l: [$file] is outside the repo"; continue ;; esac
+    [ -f "$file" ] || { echo "$l: no file [$file]"; continue; }
+    case $test in tests/sh/test-demo-contract.sh|tests/sh/test-contract.sh) echo "$l: $test cannot back a demo"; continue ;; esac
+    [ -f "$test" ] || { echo "$l: no test [$test]"; continue; }
 # FALSIFY-DEMO-003
-    in_printed=no; grep -qxF "== $l" "$printed" && in_printed=yes
-    case $evidence in
-      terminal-output-compared)
-        [ "$in_printed" = yes ] || echo "$l: $printed does not hold its output"
-        grep -q "^$l|" "$test" || echo "$l: $test does not run its command" ;;
-      sql-checked-in-duckdb)
-        grep -qF "$file" "$test" || echo "$l: $test does not run $file" ;;
-      page-steps-not-run|terminal-output-not-compared) ;;
-      *) echo "$l: unknown evidence [$evidence]" ;;
-    esac
-    if [ "$evidence" != terminal-output-compared ]; then
-      [ "$in_printed" = no ] || echo "$l: $printed holds its output, but the evidence says otherwise"
-      [ -n "$unchecked" ] || echo "$l: not_checked is empty"
+    want=$(group_of "$l" "$2")
+    [ "$group" = "$want" ] || { echo "$l: listed as $group, the guide makes it $want"; continue; }
+    once passes "$test" || echo "$l: $test fails before anything is broken"
+    if [ "$group" = terminal_output_compared ]; then
+      once notices_output "$l" "$test" || echo "$l: $test does not compare its output"
+      once command_reads "$l" "$file" || echo "$l: its command does not depend on $file"
+    else
+      [ -n "$unchecked" ] || echo "$l: not_checked is missing"
+      section "$l" "$2" | grep -qF "$(basename "$file")" || echo "$l: its guide section does not name $file"
+      if [ "$group" = sql_checked_in_duckdb ]; then
+        once notices_result "$file" "$test" || echo "$l: $test does not check the result of $file in duckdb"
+      else
+        once notices_file "$file" "$test" || echo "$l: $test does not notice when $file is broken"
+      fi
     fi
-  done < "$tmp/demos"
-# FALSIFY-DEMO-004
-  grep -qx 'run_on_databricks: false' "$1" || echo "the contract does not say run_on_databricks: false"
-  grep -qF '**Not run on Databricks yet.**' "$2" || echo "the guide does not say it was not run on Databricks"
+  done 3< "$tmp/demos"
 }
 
-[ -f "$contract" ] || { echo "FAIL: $contract is missing"; exit 1; }
-problems "$contract" "$guide" > "$tmp/found"
+problems "$list" "$guide" > "$tmp/found"
 while read -r p; do bad "$p"; done < "$tmp/found"
 
-# Demo 1.1.5 shows five checks. Its second half, tag L01 with four, needs the tag, which a CI checkout does not have.
-n=$(sed -n 's/^gate: *//p' Makefile | wc -w)
-[ "$n" -eq 5 ] || bad "1.1.5: make gate has $n checks, the guide says five"
-
-# plant WHAT FILE SED-SCRIPT: the edit must change FILE, and the checks must then print WHAT.
-plant() {
-  cp "$contract" "$tmp/contract"; cp "$guide" "$tmp/guide"
-  sed "$3" "$tmp/$2" > "$tmp/edited"
-  cmp -s "$tmp/$2" "$tmp/edited" && bad "planting [$1] changed nothing"
-  cp "$tmp/edited" "$tmp/$2"
-  problems "$tmp/contract" "$tmp/guide" | grep -qF "$1" || bad "planted fault not refused: $1"
+# refuse WHAT LESSON: the checks of the planted list and guide must print WHAT.
+planted=0
+refuse() {
+  planted=$((planted + 1))
+  cmp -s "$list" "$tmp/list" && cmp -s "$guide" "$tmp/guide" && [ "$edit" = none ] && bad "planting [$1] changed nothing"
+  problems "$tmp/list" "$tmp/guide" "$2" | grep -qF "$1" || bad "planted fault not refused: $1"
+  cp "$list" "$tmp/list"; cp "$guide" "$tmp/guide"
 }
-plant 'demo 2.1.3 is listed 0 times' contract "/^  - lesson: '2.1.3'/,/^    not_checked:/d"
-plant 'demo 1.1.3 is listed 2 times' contract "s/^  - lesson: '1.1.5'/  - lesson: '1.1.3'/"
-plant '17 demos listed' contract "s/^demos:/&\\n  - lesson: '9.9.9'/"
-plant 'no file [notebooks/gone.sql]' contract 's|^    file: notebooks/c6_grants.sql|    file: notebooks/gone.sql|'
-plant 'no test [tests/sh/gone.sh]' contract '1,/^    test: /s|^    test: .*|    test: tests/sh/gone.sh|'
-plant 'no guide section [1.2.5 Read before you write]' guide 's/^### 1.2.5 .*/### 1.2.5 Renamed/'
-plant 'is for another demo' contract 's/^    guide: 1.2.4 .*/    guide: 1.3.4 One stage, one test/'
-plant '1.1.3: tests/c6/terminal_expected.txt does not hold its output' contract '1,/^    evidence: /s/^    evidence: .*/    evidence: terminal-output-compared/'
-plant 'the evidence says otherwise' contract 's/^    evidence: terminal-output-compared/    evidence: page-steps-not-run/'
-plant 'unknown evidence [passed]' contract 's/^    evidence: page-steps-not-run/    evidence: passed/'
-plant 'not_checked is empty' contract 's/^    not_checked: .*/  not_checked:/'
-plant 'the contract does not say' contract 's/^run_on_databricks: false/run_on_databricks: true/'
-plant 'the guide does not say' guide 's/Not run on Databricks yet/Run on Databricks/'
+cp "$list" "$tmp/list"; cp "$guide" "$tmp/guide"
+# in_list WHAT LESSON JQ: change the list. set_field and move are the two common changes.
+in_list() { jq "$3" "$list" > "$tmp/list"; refuse "$1" "$2"; }
+set_field() { in_list "$1" "$2" "(.[] | arrays | .[] | select(.lesson == \"$2\")) |= (. + {$3})"; }
+move() { in_list "$1" "$2" "(.[] | arrays | .[] | select(.lesson == \"$2\")) as \$d | del(.[] | arrays | .[] | select(.lesson == \"$2\")) | .$3 += [\$d + {not_checked: \"Nothing.\"}]"; }
+in_guide() { sed "$3" "$guide" > "$tmp/guide"; refuse "$1" "$2"; }
+
+in_list 'demo 2.1.3 is listed 0 times' 2.1.3 'del(.[] | arrays | .[] | select(.lesson == "2.1.3"))'
+in_list 'demo 1.1.3 is listed 2 times' 1.1.3 '.page_steps_not_run += [.page_steps_not_run[0]]'
+in_list '17 demos listed' 9.9.9 '.page_steps_not_run += [.page_steps_not_run[0] + {lesson: "9.9.9"}]'
+field='missing, unknown or empty field'
+in_list "$field" 1.2.3 'del(.page_steps_not_run[1].lesson)'
+in_list "$field" 1.2.3 '.page_steps_not_run[1] |= (.Lesson = .lesson | del(.lesson))'
+in_list "$field" 1.2.3 '.page_steps_not_run[1].evidence = "passed"'
+in_list "$field" 1.2.3 '.page_steps_not_run += ["1.2.3"]'
+in_list "$field" 1.2.3 '.passed = [.page_steps_not_run[1]]'
+set_field "$field" 1.2.3 'not_checked: ""'
+set_field "$field" 1.2.3 'not_checked: " "'
+set_field "$field" 1.2.3 'not_checked: null'
+in_list '1.2.3: not_checked is missing' 1.2.3 'del(.page_steps_not_run[1].not_checked)'
+sed 's/^\( *\)"lesson": "1.2.3",/\1"lesson": "1.2.4",\n&/' "$list" > "$tmp/list"; refuse 'not in the form jq writes' 1.2.3
+in_list 'the list does not say' 1.2.3 '.run_on_databricks = true'
+in_guide 'the guide does not say' 1.2.3 's/Not run on Databricks yet/Run on Databricks/'
+in_guide 'no guide section [1.2.5 Read before you write]' 1.2.5 's/^### 1.2.5 .*/### 1.2.5 Renamed/'
+set_field 'is for another demo' 1.2.4 'guide: "1.3.4 One stage, one test"'
+set_field 'no file [notebooks/gone.sql]' 1.2.3 'file: "notebooks/gone.sql"'
+set_field 'is outside the repo' 1.2.3 'file: "../README.md"'
+set_field 'no test [tests/sh/gone.sh]' 1.2.3 'test: "tests/sh/gone.sh"'
+set_field 'cannot back a demo' 1.2.3 'test: "tests/sh/test-demo-contract.sh"'
+# An existing but wrong file or test.
+set_field 'its command does not depend on LICENSE' 1.2.4 'file: "LICENSE"'
+set_field 'its guide section does not name LICENSE' 1.2.3 'file: "LICENSE"'
+set_field 'test-permissions.sh does not compare its output' 1.2.4 'test: "tests/sh/test-permissions.sh"'
+set_field 'test-c6-labs.sh does not notice when notebooks/c6_grants.sql is broken' 1.2.3 'test: "tests/sh/test-c6-labs.sh"'
+set_field 'test-c6-lab1.sh does not check the result of src/sql/daily_totals.sql' 1.2.5 'test: "tests/sh/test-c6-lab1.sh"'
+# A stronger group than the evidence, then a weaker one.
+for l in 1.2.3 2.2.3 1.1.5; do move "$l: listed as sql_checked_in_duckdb" "$l" sql_checked_in_duckdb; done
+# The same, with the guide changed to agree: the run itself is missing.
+sed 's|[*][*]Reset:[*][*] the last cell.||' "$guide" > "$tmp/guide"
+move '1.2.3: tests/sh/test-c6-demos.sh does not check the result of notebooks/c6_grants.sql' 1.2.3 sql_checked_in_duckdb
+move '1.1.3: listed as terminal_output_compared' 1.1.3 terminal_output_compared
+move '1.2.5: listed as page_steps_not_run' 1.2.5 page_steps_not_run
+move '1.2.4: listed as terminal_output_not_compared' 1.2.4 terminal_output_not_compared
+
+# A duckdb run taken out of the cited test. The name of the file stays there, in a comment.
+in_tree() { # WHAT LESSON TEST SED-SCRIPT
+  cp "$tree/$3" "$tmp/test"; edit=$2
+  { sed "$4" "$tmp/test"; } > "$tree/$3"
+  cmp -s "$tmp/test" "$tree/$3" && bad "editing $3 for [$1] changed nothing"
+  refuse "$1" "$2"
+  cp "$tmp/test" "$tree/$3"; edit=none
+}
+labs=tests/sh/test-c6-labs.sh
+in_tree 'does not check the result of src/sql/gate_expectations.sql' 2.1.3 $labs '/^# W5/,/^# Notebook headers/{/^#/!d}; 1a # src/sql/gate_expectations.sql'
+in_tree 'does not check the result of notebooks/c6_heldout.sql' 3.1.4 $labs '/^out=.*c6_heldout.sql .*lab2_expected/,/^fi/s/^/# /'
+in_tree 'does not check the result of notebooks/c6_season_drift.sql' 3.2.3 $labs '/^out=.*c6_season_drift.sql .*lab3_expected/,/^fi/s/^/# /'
+in_tree 'does not check the result of src/sql/daily_totals.sql' 1.2.5 tests/sh/test-c6-demos.sh 's|^for f in src/sql/daily_totals.sql|# src/sql/daily_totals.sql\nfor f in|'
+in_tree 'fails before anything is broken' 1.2.3 tests/sh/test-c6-demos.sh '2i exit 1'
 
 [ "$fail" -eq 0 ] || { echo "demo contract: $fail failure(s)"; exit 1; }
-echo "demo contract OK: 16 demos, each once, with a file, a guide section, a test and its evidence; 13 planted faults refused"
+echo "demo contract OK: 16 demos, each once, each in the group its test earns; $planted planted faults refused"

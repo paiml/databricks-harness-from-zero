@@ -22,3 +22,103 @@
     ] ;
 .
 
+<https://ont.paiml.dev/v1alpha1/shape/demo-set> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/DemoSet> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/run_on_databricks> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "false"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/terminal_output_compared> ;
+        sh:minCount 1 ;
+        sh:class <https://ont.paiml.dev/v1alpha1/ComparedDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/sql_checked_in_duckdb> ;
+        sh:minCount 1 ;
+        sh:class <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/page_steps_not_run> ;
+        sh:minCount 1 ;
+        sh:class <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/terminal_output_not_compared> ;
+        sh:minCount 1 ;
+        sh:class <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
+    ] ;
+.
+
+<https://ont.paiml.dev/v1alpha1/shape/demo-compared> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/ComparedDemo> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/lesson> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[1-3]\\.[1-3]\\.[1-5]$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/guide> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[1-3]\\.[1-3]\\.[1-5] ." ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/file> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[A-Za-z.][A-Za-z0-9_./-]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/test> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^tests/sh/test-[a-z0-9-]+\\.sh$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/not_checked> ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
+    ] ;
+.
+
+<https://ont.paiml.dev/v1alpha1/shape/demo-partly-checked> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/lesson> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[1-3]\\.[1-3]\\.[1-5]$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/guide> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[1-3]\\.[1-3]\\.[1-5] ." ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/file> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[A-Za-z.][A-Za-z0-9_./-]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/test> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^tests/sh/test-[a-z0-9-]+\\.sh$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/not_checked> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
+    ] ;
+.
+
