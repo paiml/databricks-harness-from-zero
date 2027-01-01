@@ -27,6 +27,13 @@ make gate     # fmt, lint, test, contract
 - `test`: base-R expectations in `tests/test-*.R`.
 - `contract`: every `contracts/*.yaml` validates with `pv validate` (from L08).
 
+A pull request must also pass these, each a step of its own in the CI job `gate`:
+
+- `make json-check`: every tracked JSON file is one strict JSON document (`node`).
+- `make contract-shapes`: the contracts keep to their vocabulary and SHACL shapes (`pv`).
+- `make test-ci-checks`: each of these checks fails on a planted fault (`node`, `pv`, `pmat`).
+- `make comply`: the repo checks of `pmat`. Two of them are off; `.pmat.yaml` says which and why.
+
 ## Data
 
 `fixtures/orders.csv` is synthetic CC0 data. See `DATA-LICENSE.md`.
