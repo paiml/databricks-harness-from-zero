@@ -12,5 +12,8 @@ fi
 for item in 'CLAUDE.md' 'permissions' 'hook' 'coverage' 'contract' 'deploy-dev' 'refusal log'; do
   grep -qi "$item" docs/ROLLOUT.md 2>/dev/null || { fail=$((fail + 1)); echo "FAIL: ROLLOUT.md lacks '$item'"; }
 done
+# AGENTS.md is for agents that do not read CLAUDE.md: the same rules, and both put the contract first.
+cmp -s CLAUDE.md AGENTS.md || { fail=$((fail + 1)); echo "FAIL: AGENTS.md is missing or differs from CLAUDE.md"; }
+grep -qi "contract-first" CLAUDE.md || { fail=$((fail + 1)); echo "FAIL: CLAUDE.md has no contract-first rule"; }
 [ "$fail" -eq 0 ] || exit 1
 echo "lab OK: lab check passes on the harness, fails on the starter, rollout checklist complete"

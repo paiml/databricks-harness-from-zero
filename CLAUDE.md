@@ -6,3 +6,4 @@
 - Run the gate with `make gate` before you say a change is done.
 - Auth lives in the Databricks CLI profile, and nowhere in these files. VERIFY
 - Code is R (base only) and SQL. No Python.
+- Contract-first: to change what a hook or script does, change its contract in `contracts/`, then the test, then the code.

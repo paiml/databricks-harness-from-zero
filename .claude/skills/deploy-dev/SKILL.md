@@ -1,6 +1,7 @@
 ---
 name: deploy-dev
 description: Validate the Databricks bundle, then deploy it to the dev target only. Use when asked to deploy a change to the dev workspace.
+effort: medium
 ---
 
 # Deploy to dev
