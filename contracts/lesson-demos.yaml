@@ -2,7 +2,7 @@
 #   terminal_output_compared      a test runs the command and compares what it prints with tests/c6/terminal_expected.txt
 #   sql_checked_in_duckdb         a test runs the SQL in duckdb on the fixtures, not on Databricks, and checks the result
 #   page_steps_no_test            no test can do the workspace steps; a test reads only the file
-#   terminal_output_not_compared  a terminal demo whose output no test compares
+#   terminal_output_not_compared  a terminal demo whose output no test inside make gate compares; not_checked names the test that does
 # not_checked says what the test leaves open. databricks_runs lists the demos someone ran by hand in a workspace, with the
 # guide: when, which commit, the sha256 of the file that was run, and what was seen. A demo that is not in it was not run there.
 metadata:
@@ -15,7 +15,9 @@ metadata:
     - contracts/demos/lesson-demos.json
     - docs/c6/RUN-ON-DATABRICKS.md
     - tests/c6/terminal_expected.txt
+    - tests/c6/gate_expected.txt
     - tests/sh/test-demo-contract.sh
+    - tests/sh/test-gate-demo.sh
 
 entity: {type: json, ref: contracts/demos/lesson-demos.json}
 vocabulary:

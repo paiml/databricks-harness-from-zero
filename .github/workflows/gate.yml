@@ -1,8 +1,8 @@
 # The merge gate. Branch protection requires the status named `gate`.
 # It runs `make gate`: R parse check, lint, every test (hook, lab and report suites included),
 # the contract receipt (pv validate), and 100 percent covr line coverage.
-# Then four steps of their own: the JSON files, the SHACL shapes of the contracts, a test that plants a fault for
-# each new check, and `pmat comply check`. A step that fails fails the job.
+# Then five steps of their own: the JSON files, the SHACL shapes of the contracts, a test that plants a fault for
+# each new check, lesson 1.1.5 against its stored output, and `pmat comply check`. A step that fails fails the job.
 name: gate
 
 on:
@@ -55,14 +55,23 @@ jobs:
           tar -xzf /tmp/pmat.tar.gz -C "$HOME/.local/bin" --strip-components=1 pmat-v3.75.1-x86_64-unknown-linux-musl/pmat
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/pmat" --version
+      # The output is kept, and the step for lesson 1.1.5 compares it with what the lesson shows. With pipefail a
+      # red gate fails the step at once, and the exit code line is only written after a green one.
       - name: make gate
-        run: make gate
+        run: |
+          set -o pipefail
+          make -s gate | tee "$RUNNER_TEMP/gate.txt"
+          echo "exit code 0" >> "$RUNNER_TEMP/gate.txt"
       - name: every tracked JSON file is one JSON document
         run: make json-check
       - name: the contracts keep to their vocabulary and SHACL shapes
         run: make contract-shapes
       - name: each new check fails on a planted fault
-        run: make test-ci-checks
+        run: sh tests/sh/test-ci-checks.sh
+      - name: lesson 1.1.5 prints what is stored
+        env:
+          GATE_OUTPUT: ${{ runner.temp }}/gate.txt
+        run: sh tests/sh/test-gate-demo.sh
       # CB-2100 reads on GitHub which checks are required. The token is the job's own, with the read access above.
       - name: pmat comply check
         env:

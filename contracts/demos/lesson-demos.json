@@ -171,7 +171,7 @@
       "guide": "1.1.5 make gate, with and without",
       "file": "Makefile",
       "test": "tests/sh/test-c6-demos.sh",
-      "not_checked": "what either run prints, and the four checks at tag L01. The test counts the five checks here."
+      "not_checked": "what either run prints. tests/sh/test-gate-demo.sh compares it with tests/c6/gate_expected.txt, outside make gate because it runs make gate. This test counts the five checks and compares the commands."
     }
   ]
 }

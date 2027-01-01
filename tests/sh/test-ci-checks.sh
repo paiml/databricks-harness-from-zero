@@ -10,18 +10,28 @@ trap 'rm -rf "${tmp:?}"' EXIT
 trap 'exit 1' INT TERM
 tree=$tmp/tree
 # A clone with its own index, the files as they are here, and the two things the checks read from the git setup.
+# The blank line added to a JSON file stands for an edit that is not committed: the copy is then not HEAD, and must still pass.
 git clone -q . "$tree" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$tree" \
   && git -C "$tree" update-ref refs/remotes/origin/main "$(git rev-parse origin/main)" \
   && git -C "$tree" remote set-url origin "$(git remote get-url origin)" \
+  && echo >> "$tree/.claude/settings.json" \
   && git -C "$tree" add -A || { echo "FAIL: could not copy the repo"; exit 1; }
+start=$(git -C "$tree" write-tree)
 # No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
 run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored. No step here needs a condition.
 workflow() {
   w=$1/.github/workflows/gate.yml
-  for t in json-check contract-shapes test-ci-checks comply; do
+  for t in json-check contract-shapes comply; do
     grep -qxF "        run: make $t" "$w" || echo "gate.yml has no step that runs make $t"
   done
+  # These two are started without make, so that no setting of make can turn this test itself off.
+  for t in test-ci-checks test-gate-demo; do
+    grep -qxF "        run: sh tests/sh/$t.sh" "$w" || echo "gate.yml has no step that runs $t.sh"
+  done
+  grep -q "MAKEFLAGS" "$w" && echo "gate.yml tells make how to run with MAKEFLAGS, so a target could do nothing"
+  # The gate step keeps its output through a pipe: without pipefail a red gate would pass.
+  sed -n '/^      - name: make gate$/,/^      - /p' "$w" | sed '1d;$d' | cmp -s - "$tmp/gate-step" || echo "the gate step is not the one that stops on a red gate"
   grep -qE "continue-on-error|\|\|" "$w" && echo "gate.yml lets a step fail without failing the job"
   grep -qE "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w" && echo "gate.yml has a condition or another shell, so a step could be skipped"
   # With "|| true" in the recipe comply could not fail the step, nor report that. The command is not spelled out here:
@@ -34,6 +44,12 @@ workflow() {
 settings() {
   grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1701 and CB-1700 off, CB-1308 at L3"
 }
+cat > "$tmp/gate-step" <<'YAML'
+        run: |
+          set -o pipefail
+          make -s gate | tee "$RUNNER_TEMP/gate.txt"
+          echo "exit code 0" >> "$RUNNER_TEMP/gate.txt"
+YAML
 cat > "$tmp/settings" <<'YAML'
 comply:
   checks:
@@ -71,6 +87,25 @@ refused workflow "could be skipped" "if: false on a step" "$yml" "s/^\( *\)run: 
 refused workflow "could be skipped" "if: false on the job" "$yml" "s/^    runs-on:/    if: false\n&/"
 refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "s/^\( *\)run: make comply$/\1\"if\" : false\n&/"
 refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
+refused workflow "stops on a red gate" "a gate step without pipefail" "$yml" "/set -o pipefail/d"
+refused workflow "stops on a red gate" "a gate step that runs true" "$yml" "s/make -s gate/true/"
+refused workflow "tells make" "MAKEFLAGS: -n, with which make runs nothing" "$yml" "s/^permissions:/env:\n  MAKEFLAGS: -n\n&/"
+refused workflow "no step that runs test-ci-checks.sh" "this test started by make" "$yml" "s|run: sh tests/sh/test-ci-checks.sh|run: make test-ci-checks|"
+refused workflow "no step that runs test-gate-demo.sh" "no step for lesson 1.1.5" "$yml" "/run: sh tests.sh.test-gate-demo.sh/d"
+# Lesson 1.1.5 with a kept gate output: the stored one passes, and each wrong one fails.
+sed -n '/^\$ make -s gate/,/^exit code/p' tests/c6/gate_expected.txt | sed '1d;/^exit code/q' > "$tmp/kept"
+demo() { GATE_OUTPUT=$tmp/kept-now sh tests/sh/test-gate-demo.sh > "$tmp/out" 2>&1; }
+# kept NAME SED: with the kept output edited, the lesson test must fail.
+kept() {
+  sed "$2" "$tmp/kept" > "$tmp/kept-now"
+  cmp -s "$tmp/kept" "$tmp/kept-now" && bad "$1: the fault was not planted"
+  if demo; then bad "the 1.1.5 test passes with $1"; elif grep -q '^FAIL: demo 1.1.5 differs' "$tmp/out"; then echo "the 1.1.5 test refuses: $1"; else bad "the 1.1.5 test fails for another reason than $1"; fi
+}
+cp "$tmp/kept" "$tmp/kept-now"; demo || bad "the 1.1.5 test fails with the stored gate output: $(tail -n 3 "$tmp/out")"
+kept "a kept gate output with a line less" '/^lint OK$/d'
+kept "a kept gate output with another exit code" 's/^exit code 0$/exit code 2/'
+kept "a kept gate output with no exit code" '$d'
+kept "an empty gate output" 'd'
 refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
 refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
 refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"
@@ -108,7 +143,8 @@ passes json-check
 # Nothing to check, or nothing to check it with, is not a pass.
 git -C "$tree" rm -q --cached -- ':(icase)*.json'
 if run json-check || ! grep -q 'no tracked JSON' "$tmp/out"; then bad "json-check passes with no tracked JSON file"; else echo "json-check refuses: no tracked JSON file"; fi
-git -C "$tree" clean -fdq && git -C "$tree" checkout -q HEAD -- '*.json'
+git -C "$tree" clean -fdq && git -C "$tree" read-tree --reset -u "$start"
+git -C "$tree" diff --quiet HEAD -- .claude/settings.json && bad "putting the JSON files back lost an edit that is not committed"
 mkdir "$tmp/bin"; for t in sh git mktemp rm; do ln -s "$(command -v "$t")" "$tmp/bin/$t"; done
 if (cd "$tree" && PATH="$tmp/bin" sh scripts/json_check.sh) > "$tmp/out" 2>&1 || ! grep -q 'node is not installed' "$tmp/out"
 then bad "json-check does not say that node is missing"; else echo "json-check refuses: a machine without node"; fi
