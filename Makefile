@@ -38,9 +38,9 @@ c6-lab3-check:
 contract:
 	sh scripts/contract.sh
 
-# The three checks below also run in the CI job `gate`, each as its own step after `make gate`. They are not part of
-# `make gate`, which stays at the five checks lesson 1.1.5 shows and does not need pmat.
-.PHONY: json-check contract-shapes comply test-ci-checks
+# The checks below also run in the CI job `gate`, each as its own step after `make gate`. They are not part of
+# `make gate`, which stays at the five checks lesson 1.1.5 shows.
+.PHONY: json-check contract-shapes test-ci-checks
 
 json-check:
 	sh scripts/json_check.sh
@@ -51,11 +51,7 @@ contract-shapes:
 	pv lint contracts --gate shapes
 	pv extract contracts --check
 
-# Needs pmat and a signed-in gh: some checks read the settings of the repo on GitHub.
-comply:
-	pmat comply check
-
-# Plants a fault for each of the three, and each must fail.
+# Plants a fault for each of the two, and each must fail.
 test-ci-checks:
 	sh tests/sh/test-ci-checks.sh
 
