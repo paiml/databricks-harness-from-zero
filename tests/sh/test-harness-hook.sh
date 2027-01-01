@@ -122,10 +122,9 @@ expect '{"tool_name":1,"tool_input":{"query":"DROP TABLE x"}}' 2
 # Large input: answered fast below the size limit, refused above it. Written files are not scanned, so they have no limit.
 big() { { printf '%s ' "$2"; yes "$3" | head -c "$4"; } | jq -cRs --arg t "$1" '{tool_name: $t, tool_input: {command: .}}' > "$tmp/big.json"; }
 expect_big() {
-  n=$((n + 1)); start=$(date +%s)
-  if sh "$hook" < "$tmp/big.json" > /dev/null 2>&1; then rc=0; else rc=$?; fi
-  secs=$(( $(date +%s) - start ))
-  if [ "$rc" -ne "$1" ] || [ "$secs" -gt 5 ]; then fail=$((fail + 1)); echo "FAIL: large input $2: exit $rc in $secs s, expected $1 within 5 s"; fi
+  n=$((n + 1))
+  if timeout 5 sh "$hook" < "$tmp/big.json" > /dev/null 2>&1; then rc=0; else rc=$?; fi
+  if [ "$rc" -ne "$1" ]; then fail=$((fail + 1)); echo "FAIL: large input $2: exit $rc, expected $1 (124 is over 5 s)"; fi
 }
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
