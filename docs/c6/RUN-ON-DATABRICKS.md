@@ -18,7 +18,7 @@ Before any recording: the screen shows no email address, workspace address or to
 ## Demos in the browser
 
 ### 1.1.3 The dev target in the tree
-Terminal, then browser. `databricks bundle validate -t dev`, `databricks bundle deploy -t dev`, then open the workspace tree.
+Terminal, then browser. `databricks.yml` names the target. `databricks bundle validate -t dev`, `databricks bundle deploy -t dev`, then open the workspace tree.
 **Check:** the deployed path holds `dev`. The path also holds your user name, which can be an email address: hide it.
 **Reset:** `databricks bundle destroy -t dev`.
 
@@ -58,7 +58,7 @@ Then run `c6_secret_redaction.sql`. **Check:** the cell shows `[REDACTED]`. If i
 Expected output of each, except 1.1.5: `tests/c6/terminal_expected.txt`.
 
 ### 1.1.5 make gate, with and without
-`make gate` here: five checks. In a second folder: `git worktree add ../gate-L01 L01`, then `make gate` there: four checks.
+`make gate` here: five checks, the `gate` line of the `Makefile`. In a second folder: `git worktree add ../gate-L01 L01`, then `make gate` there: four checks.
 **Reset:** `git worktree remove ../gate-L01`.
 
 ### 1.2.4 Allow, ask, deny

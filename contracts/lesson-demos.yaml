@@ -1,0 +1,105 @@
+# The 16 lesson demos, listed in contracts/demos/lesson-demos.json and grouped by what backs each one:
+#   terminal_output_compared      a test runs the command and compares what it prints with tests/c6/terminal_expected.txt
+#   sql_checked_in_duckdb         a test runs the SQL in duckdb on the fixtures, not on Databricks, and checks the result
+#   page_steps_not_run            nobody has done the workspace steps; a test reads only the file
+#   terminal_output_not_compared  a terminal demo whose output no test compares
+# run_on_databricks changes only after someone has followed the guide in a workspace.
+metadata:
+  version: 1.0.0
+  kind: pattern
+  created: '2027-01-01'
+  author: PAIML Engineering
+  description: The 16 lesson demos, each with its file, its guide section, its test and what that test proves. None has been run on Databricks yet.
+  references:
+    - contracts/demos/lesson-demos.json
+    - docs/c6/RUN-ON-DATABRICKS.md
+    - tests/c6/terminal_expected.txt
+    - tests/sh/test-demo-contract.sh
+
+entity: {type: json, ref: contracts/demos/lesson-demos.json}
+vocabulary:
+  prefix: demo
+  root_class: ont:DemoSet
+  nested:
+    terminal_output_compared: ont:ComparedDemo
+    sql_checked_in_duckdb: ont:PartlyCheckedDemo
+    page_steps_not_run: ont:PartlyCheckedDemo
+    terminal_output_not_compared: ont:PartlyCheckedDemo
+
+# `pv lint contracts --gate shapes` checks the form of each contract and each demo. A closed shape refuses a field it
+# does not list. That an entry is true is checked by tests/sh/test-demo-contract.sh, not by pv.
+shapes:
+  - id: harness-contract-identity
+    targetClass: ont:Contract
+    properties:
+      - {path: ont:id, minCount: 1, maxCount: 1}
+      - {path: ont:file, minCount: 1, maxCount: 1}
+      - {path: ont:kind, minCount: 1, maxCount: 1, in: [pattern]}
+  - id: demo-set
+    targetClass: ont:DemoSet
+    closed: true
+    properties:
+      - {path: demo:run_on_databricks, minCount: 1, maxCount: 1, in: [false]}
+      - {path: demo:terminal_output_compared, minCount: 1, class: ont:ComparedDemo}
+      - {path: demo:sql_checked_in_duckdb, minCount: 1, class: ont:PartlyCheckedDemo}
+      - {path: demo:page_steps_not_run, minCount: 1, class: ont:PartlyCheckedDemo}
+      - {path: demo:terminal_output_not_compared, minCount: 1, class: ont:PartlyCheckedDemo}
+  - id: demo-compared
+    targetClass: ont:ComparedDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5]$'}
+      - {path: demo:guide, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5] .'}
+      - {path: demo:file, minCount: 1, maxCount: 1, pattern: '^[A-Za-z.][A-Za-z0-9_./-]+$'}
+      - {path: demo:test, minCount: 1, maxCount: 1, pattern: '^tests/sh/test-[a-z0-9-]+\.sh$'}
+      - {path: demo:not_checked, maxCount: 1, pattern: '\.$'}
+  - id: demo-partly-checked
+    targetClass: ont:PartlyCheckedDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5]$'}
+      - {path: demo:guide, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5] .'}
+      - {path: demo:file, minCount: 1, maxCount: 1, pattern: '^[A-Za-z.][A-Za-z0-9_./-]+$'}
+      - {path: demo:test, minCount: 1, maxCount: 1, pattern: '^tests/sh/test-[a-z0-9-]+\.sh$'}
+      - {path: demo:not_checked, minCount: 1, maxCount: 1, pattern: '\.$'}
+
+equations:
+  listed:
+    formula: listed(demo) = 1 for each of the 16 lessons
+    domain: demo, one entry of contracts/demos/lesson-demos.json
+    codomain: the number of entries with that lesson
+    invariants:
+      - the file, the test and the guide section of each demo exist
+      - each demo is in the group its test earns, no stronger and no weaker
+proof_obligations:
+  - id: DEMO-INV-001
+    type: invariant
+    property: Each demo is listed once and points at things that exist
+    formal: count(lesson) = 1 and exists(file) and exists(test) and exists(guide section)
+    applies_to: listed
+  - id: DEMO-INV-002
+    type: invariant
+    property: Each demo is in the group its test earns
+    formal: group(demo) = the group the guide and its cited test give, seen by running the test
+    applies_to: listed
+falsification_tests:
+  - id: FALSIFY-DEMO-001
+    rule: Each of the 16 demos is listed once
+    prediction: a missing, doubled or extra demo is refused
+    test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-001
+    if_fails: A lesson has no demo, or two
+  - id: FALSIFY-DEMO-002
+    rule: The file, the test and the guide section of each demo exist
+    prediction: a name that does not exist, or the section of another demo, is refused
+    test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-002
+    if_fails: The contract points at nothing
+  - id: FALSIFY-DEMO-003
+    rule: The evidence matches the test
+    prediction: an entry in a stronger or a weaker group is refused, and so is a cited test that does not notice when the file or its result is broken
+    test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-003
+    if_fails: A demo looks checked when it is not
+  - id: FALSIFY-DEMO-004
+    rule: The contract and the guide say that no demo has been run on Databricks
+    prediction: removing either statement is refused
+    test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-004
+    if_fails: A reader believes the demos ran in a workspace
