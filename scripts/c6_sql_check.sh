@@ -8,8 +8,8 @@ label=$1; sql=$2; expected=$3
 command -v duckdb >/dev/null 2>&1 || { echo "$label FAIL: duckdb is not installed"; exit 1; }
 [ -f "$sql" ] || { echo "$label FAIL: $sql is missing"; exit 1; }
 [ -f "$expected" ] || { echo "$label FAIL: expected output $expected is missing"; exit 1; }
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
 
 duckdb "$tmp/lab.duckdb" -bail -c "CREATE SCHEMA soccer_lab; CREATE TABLE soccer_lab.match_clean AS SELECT * FROM read_csv('fixtures/match.csv', header=true);" >/dev/null 2>"$tmp/err" \
   || { echo "$label FAIL: could not load fixtures/match.csv"; exit 1; }

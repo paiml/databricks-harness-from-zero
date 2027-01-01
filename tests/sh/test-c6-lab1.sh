@@ -2,8 +2,8 @@
 # Test for the C6 lab 1 check and for notebooks/c6_stage_units.sql. Run from the repo root.
 set -u
 fail=0
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
 
 out=$(sh scripts/c6_lab1_check.sh lab/c6/lab1/starter/harness-map.md 2>&1); rc=$?
 if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q '0 of 4 rows filled'; then

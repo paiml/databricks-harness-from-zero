@@ -1,3 +1,7 @@
+# Drop half-written targets when a recipe fails, and use no built-in rules.
+.DELETE_ON_ERROR:
+.SUFFIXES:
+
 .PHONY: gate fmt lint test contract gate-coverage lab-check c6-lab1-check c6-lab2-check c6-lab3-check dev-worktree dev-worktree-clean
 
 gate: fmt lint test contract gate-coverage
