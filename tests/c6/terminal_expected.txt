@@ -15,7 +15,7 @@ $ make -s lab-check HOOK=lab/starter/.claude/hooks/pre_tool_use_guard.sh
 lab: prod deploy was not refused (exit 0, expected 2) by lab/starter/.claude/hooks/pre_tool_use_guard.sh
 == 2.2.4
 $ sh tests/sh/test-harness-hook.sh
-hook OK: 22 of 22 cases exit as expected
+hook OK: 69 of 69 cases exit as expected
 == 3.1.5
 $ make -s gate-coverage
 coverage 100.00%

@@ -1,50 +1,56 @@
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   kind: pattern
   created: '2026-12-03'
   author: PAIML Engineering
-  description: PreToolUse guard - refuses destructive and prod-facing tool calls, and fails closed on non-JSON input
+  description: PreToolUse guard - refuses prod deploys, DROP and DELETE FROM in the forms its tests list, and fails closed on input it cannot read
   references:
     - .claude/hooks/pre_tool_use_guard.sh
+  known_limits:
+    - The guard reads text and does not run it. A target or word held in a variable, a command substitution, an alias or a script file is not seen.
+    - A prod target set outside the call is not seen, such as a variable exported before the session or a changed default in databricks.yml.
+    - Only bundle deploy is checked for the prod target. Other commands that take a target, such as bundle run, are not.
+    - MCP tools reach the guard only when their full name holds sql in lower case. SQL sent through any other MCP tool is not checked.
+    - DELETE split by a nested comment, and a SQL word split by quotes, are not seen. Other write statements are matched only as typed on one line.
+    - It can refuse a safe call. A prod target variable set anywhere in a call that also deploys is refused, even when the deploy names dev.
 equations:
   refuse:
     formula: guard(call) = 2 when call matches a refused pattern or is not JSON, else 0
     domain: call, one PreToolUse event as JSON on stdin
     codomain: exit code in {0, 2}
     invariants:
-      - a deploy to the prod target is refused in every target form
-      - a DROP or DELETE FROM statement is refused
-      - input that is not JSON is refused
-    lean_theorem: Theorems.HarnessHook.Refuse
+      - a bundle deploy is refused when its own text names the prod target by flag or by target variable
+      - a DROP or DELETE FROM statement is refused, also when a comment or a line break splits it
+      - input that is not JSON, or not a JSON object, is refused
 proof_obligations:
   - id: HOOK-INV-001
     type: invariant
-    property: Prod deploy is refused in every target spelling
-    formal: bundle_deploy(call) and target(call) = prod implies guard(call) = 2
+    property: Prod deploy is refused when the call text names the target, in the forms FALSIFY-HOOK-001 lists
+    formal: bundle_deploy(call) and names_target(call, prod) implies guard(call) = 2
     applies_to: refuse
   - id: HOOK-PRE-002
     type: precondition
     property: DROP and DELETE FROM statements are refused
-    formal: sql_write(call) implies guard(call) = 2
+    formal: drop_or_delete_from(call) implies guard(call) = 2
     applies_to: refuse
   - id: HOOK-PRE-003
     type: precondition
-    property: Non-JSON input is refused (fail closed)
-    formal: not json(input) implies guard(input) = 2
+    property: Input that is not a JSON object is refused (fail closed)
+    formal: not json_object(input) implies guard(input) = 2
     applies_to: refuse
 falsification_tests:
   - id: FALSIFY-HOOK-001
-    rule: Prod deploy refused for the target forms -t prod, --target prod, --target=prod, -t=prod, quoted -t 'prod' or -t "prod", quoted --target 'prod' or --target "prod", and glued -tprod
-    prediction: databricks bundle deploy exits 2 for each listed target form and exits 0 for -t dev
+    rule: Prod deploy refused for -t, -e, --target and --environment before or after bundle and deploy, with a space, an equals sign, quotes, tabs or line breaks, and for DATABRICKS_BUNDLE_TARGET or DATABRICKS_BUNDLE_ENV set in the call
+    prediction: each listed prod form exits 2, and a dev deploy, a prod validate and text that only mentions production exit 0
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-001
     if_fails: A prod deploy runs from a session
   - id: FALSIFY-HOOK-002
-    rule: DROP and DELETE FROM refused
-    prediction: a Bash command carrying DROP TABLE or DELETE FROM exits 2
+    rule: DROP and DELETE FROM refused in Bash and in MCP tools with sql in their name
+    prediction: DROP TABLE or DELETE FROM exits 2, also split by a comment or a line break, and settings.json sends those tools to the guard
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-002
     if_fails: Destructive SQL reaches the sandbox table
   - id: FALSIFY-HOOK-003
     rule: Non-JSON input refused
-    prediction: a raw SQL string that is not JSON exits 2
+    prediction: a raw SQL string that is not JSON exits 2, and so does a JSON array
     test: tests/sh/test-harness-hook.sh FALSIFY-HOOK-003
     if_fails: The guard passes input it cannot read
