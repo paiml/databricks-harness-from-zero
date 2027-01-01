@@ -206,6 +206,25 @@ in_run "$field" 'del(.commit)'
 in_run "$field" '(.commit = "main")'
 in_run "$field" '(.passed = "yes")'
 in_list "$field" 1.2.3 'del(.databricks_runs)'
+# The commit must hold the text that was run, and the date must be a day that has come.
+in_list '1.3.3: notebooks/c6_stage_units.sql at commit c25f112 is not the text that was run' 1.3.3 \
+  '(.databricks_runs[] | select(.lesson == "1.3.3")).commit = (.databricks_runs[] | select(.lesson == "1.2.3")).commit'
+none=0000000000000000000000000000000000000000
+in_run "1.2.3: commit $none is not in this clone" "(.commit = \"$none\")"
+in_run '1.2.3: [2027-02-30] is not a day up to today' '(.date = "2027-02-30")'
+in_run '1.2.3: [2099-12-31] is not a day up to today' '(.date = "2099-12-31")'
+sed 's/^### 1.2.5 /### 1.2.9 A demo that is not in the list\n\n&/' "$guide" > "$tmp/guide"
+in_list '1.2.9: a run is listed, and no demo' 1.2.9 '.databricks_runs += [.databricks_runs[0] + {lesson: "1.2.9"}]'
+# The file changed, and its new sha256 written beside the old commit.
+grants=notebooks/c6_grants.sql
+cp "$tree/$grants" "$tmp/kept"; echo '-- changed after the run' >> "$tree/$grants"; edit=grants
+in_run "1.2.3: $grants at commit c25f112 is not the text that was run" "(.file_sha256 = \"$(sha256sum < "$tree/$grants" | cut -c1-64)\")"
+cp "$tmp/kept" "$tree/$grants"; edit=none
+# A clone without the history cannot check a run, so it must fail and say why.
+git clone -q --depth 1 "file://$PWD" "$tmp/shallow" 2>/dev/null || bad "no shallow clone to test with"
+repo=$tmp/shallow
+in_run 'is not in this clone; fetch the full history' '(.saw = "The same.")'
+repo=.
 in_guide 'no guide section [1.2.5 Read before you write]' 1.2.5 's/^### 1.2.5 .*/### 1.2.5 Renamed/'
 set_field 'is for another demo' 1.2.4 'guide: "1.3.4 One stage, one test"'
 set_field 'no file [notebooks/gone.sql]' 1.2.3 'file: "notebooks/gone.sql"'

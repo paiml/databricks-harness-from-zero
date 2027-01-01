@@ -69,24 +69,67 @@ n=$(sed -n "s/^gate: *//p" Makefile | wc -w)
 [ "$n" -eq 5 ] || bad "make gate has $n checks, the guide says five"
 sed -n "/^  dev:/,/^  prod:/p" databricks.yml | grep -Eq "^ *default: true *( #.*)?$" || bad "databricks.yml does not make dev the default target"
 
-# 1.1.3 on camera: the commands of the guide, run with a stand-in that prints a user name where the real command does.
+# 1.1.3 on camera: every databricks command in the code blocks of the guide, run with a stand-in that prints a user name
+# where the real command does. The stand-in writes down a command it does not know, because a pipe hides its exit code.
 mkdir "$tmp/bin"
 cat > "$tmp/bin/databricks" <<'STUB'
 #!/bin/sh
 root=/Workspace/Users/someone@example.com/.bundle/databricks_harness_from_zero/dev
+deployed() { printf '%s\n' 'Files: 0 uploaded, 0 deleted' 'Resources: 0 created, 0 changed, 0 deleted, 0 unchanged' >&2; }
 case "$*" in
-  'bundle validate -t dev') printf '%s\n' 'Name: databricks_harness_from_zero' 'Target: dev' 'Workspace:' '  User: someone@example.com' "  Path: $root" '' 'Validation OK!' ;;
+  'bundle validate -t dev')
+    printf '%s\n' 'Name: databricks_harness_from_zero' 'Target: dev' 'Workspace:' '  User: someone@example.com' "  Path: $root" ''
+    case ${FINDING:-} in
+      '') echo 'Validation OK!' ;;
+      *) printf '%s\n' "$FINDING: unknown field: colour" '  in databricks.yml:3:3' "  at $root" >&2; echo "Found 1 $FINDING" ;;
+    esac ;;
+  'bundle deploy -t dev') echo "Bundle \"databricks_harness_from_zero\" path: $root" >&2; deployed ;;
+  'bundle deploy -t dev -o json') deployed ;;
   'bundle summary -t dev -o json') printf '    "%s": "%s",\n' file_path "$root/files" root_path "$root" state_path "$root/state" ;;
-  *) exit 9 ;;
+  'bundle destroy -t dev') ;;
+  *) echo "$*" >> "$UNKNOWN" ;;
 esac
 STUB
 chmod +x "$tmp/bin/databricks"
-sed -n '/^### 1.1.3 /,/^### 1.2.3 /p' "$guide" | grep '^databricks bundle' | grep -v '^databricks bundle deploy -t dev -o json$' > "$tmp/shown"
-got=$(PATH="$tmp/bin:$PATH" sh "$tmp/shown" 2>&1)
-[ "$got" = 'Name: databricks_harness_from_zero
+export UNKNOWN="$tmp/unknown"
+# on_camera GUIDE: what the code blocks of 1.1.3 show. Then each command named in a sentence is run too, to see that it is known.
+on_camera() {
+  sed -n '/^### 1.1.3 /,/^### 1.2.3 /p' "$1" > "$tmp/section"; : > "$UNKNOWN"
+  awk '/^```/ { on = !on; next } on && /databricks /' "$tmp/section" > "$tmp/shown"
+  PATH="$tmp/bin:$PATH" sh "$tmp/shown" 2>&1
+  grep -o '`databricks [^`]*`' "$tmp/section" | tr -d '`' > "$tmp/named"
+  PATH="$tmp/bin:$PATH" sh "$tmp/named" > /dev/null 2>&1
+  sed 's/^/unknown command: databricks /' "$UNKNOWN"
+}
+want='Name: databricks_harness_from_zero
 Target: dev
+Workspace:
+
 Validation OK!
-.bundle/databricks_harness_from_zero/dev"' ] || bad "1.1.3 would show [$got]"
+Files: 0 uploaded, 0 deleted
+Resources: 0 created, 0 changed, 0 deleted, 0 unchanged
+.bundle/databricks_harness_from_zero/dev"'
+got=$(on_camera "$guide")
+[ "$got" = "$want" ] || bad "1.1.3 would show [$got]"
+# A warning or an error of validate is shown, and still no user name.
+for finding in Warning Error; do
+  got=$(FINDING=$finding on_camera "$guide")
+  for line in "$finding: unknown field: colour" '  in databricks.yml:3:3' "Found 1 $finding"; do
+    printf '%s\n' "$got" | grep -qxF "$line" || bad "1.1.3 hides a line of validate: $line"
+  done
+  case $got in *@*) bad "1.1.3 shows a user name beside the $finding of validate" ;; esac
+done
+# refuse_guide WHAT SED-SCRIPT: the changed guide must show WHAT.
+refuse_guide() {
+  sed "$2" "$guide" > "$tmp/guide"; cmp -s "$guide" "$tmp/guide" && bad "planting [$1] in the guide changed nothing"
+  on_camera "$tmp/guide" | grep -qF "$1" || bad "planted fault in 1.1.3 not noticed: $1"
+}
+refuse_guide 'unknown command: databricks bundle bogus' '/^databricks bundle summary/a databricks bundle bogus'
+refuse_guide 'unknown command: databricks bundle bogus' '/^databricks bundle summary/a databricks bundle bogus | grep x'
+refuse_guide 'unknown command: databricks bundle summary -t prod' '/^databricks bundle summary/s/-t dev/-t prod/'
+refuse_guide 'unknown command: databricks bundle bogus' 's/`databricks bundle destroy -t dev`/`databricks bundle bogus`/'
+refuse_guide 'path: /Workspace/Users/someone@example.com' '/^databricks bundle deploy/s/ -o json//'
+refuse_guide '  User: someone@example.com' '/^databricks bundle validate/s/ |.*//'
 
 if [ "$fail" -ne 0 ]; then
   echo "c6 demos: $fail failure(s)"

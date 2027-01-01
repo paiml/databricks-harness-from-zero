@@ -53,6 +53,27 @@ refuse notebooks/c6_grants.sql 'SHOW GRANTS ON TABLE other.orders;'
 refuse src/sql/daily_totals.sql 'DELETE FROM harness_sales.orders;'
 refuse lab/c6/lab2/README.md 'Read `soccer_lab.match_clean`.'
 refuse docs/c6/RUN-ON-DATABRICKS.md 'Upload to /Volumes/workspace/sales/raw/orders.csv.'
+# A cell ends a statement too, WITH can come before a write, and a MAGIC line is run.
+refuse $setup '-- COMMAND ----------
+SELECT 1
+
+-- COMMAND ----------
+
+DROP SCHEMA main CASCADE'
+refuse $setup 'WITH x AS (SELECT 1 AS a) INSERT OVERWRITE main.orders SELECT a FROM x;'
+refuse $setup 'WITH x AS (SELECT 1 AS a) INSERT INTO default.orders SELECT a FROM x;'
+refuse $setup '-- COMMAND ----------
+
+-- MAGIC %sql
+-- MAGIC DROP SCHEMA main CASCADE'
+# Text that could hide a statement from this test.
+refuse $setup "SELECT '--'; DROP SCHEMA main CASCADE;"
+refuse $setup '/* -- */ DROP SCHEMA main CASCADE;'
+# The old names in other spellings.
+refuse lab/c6/lab2/README.md 'Read `sales`.`orders`.'
+refuse lab/c6/lab2/README.md 'Read SALES.Orders.'
+refuse lab/c6/lab2/README.md 'Read `Soccer_Lab`.`match_clean`.'
+refuse lab/c6/lab2/README.md 'Look in `workspace`.`sales` for it.'
 
 [ "$fail" -eq 0 ] || { echo "c6 schemas: $fail failure(s)"; exit 1; }
 echo "c6 schemas OK: the demos write to harness_sales and harness_soccer only; $planted planted faults refused"
