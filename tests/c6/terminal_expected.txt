@@ -72,9 +72,9 @@ ok    7 of 7 safe calls refused too, exit 2: the guard reads the text and cannot
 group 3: input the guard cannot check (FALSIFY-HOOK-003)
       exit 2  not JSON: DROP TABLE sales.orders
 ok    4 of 4 inputs that are not one readable tool call refused, exit 2
-ok    4 of 4 large inputs: text over the size limit refused, the three others allowed
+ok    5 of 5 large inputs: text over the size limit refused, the four others allowed
 ok    6 of 6 runs of ls: refused when cat, jq, grep, tr or sed is missing, allowed when none is
-hook OK: 128 of 128 cases exit as expected
+hook OK: 129 of 129 cases exit as expected
 == 3.1.5
 $ make -s gate-coverage
 ok    src/orders.R has the test file tests/test-orders.R

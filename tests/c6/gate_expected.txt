@@ -8,7 +8,7 @@ lint OK
 platform names OK
 permissions: 6 of 6 rows match
 worktree OK: create, list and clean
-hook OK: 128 of 128 cases exit as expected
+hook OK: 129 of 129 cases exit as expected
 stop hook OK: 3 of 3 cases exit as expected
 coverage OK: gate passes at 100% and fails with file:line on an uncovered line
 contract OK: pv validates, and a missing FALSIFY id fails

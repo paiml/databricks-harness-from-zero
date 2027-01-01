@@ -43,13 +43,13 @@ printf '%s' "$sql" | tr '\n' '\f' | grep -Eq "DELETE${gap}FROM" && refuse RULE-S
 # 3. Commands, tidied to one per line. First join a line that ends in a backslash, or whose next line starts with a flag.
 # Then unquote single words, blank other quoted text so that a mention passes, and drop quotes and redirections (2>&1).
 # The guard cannot judge a line whose quotes do not pair up, or whose quoted text may run (sh -c, eval, $( or a backtick).
-# It keeps all of such a line as one command, and adds BUNDLE DEPLOY at the end if both words are in it.
+# It keeps all of such a line as one command, and adds BUNDLE DEPLOY at the end if DEPLOY follows the first BUNDLE (marked b).
 tidy=$(printf '%s' "$cmd" | tr '\n' '\f' | sed -E "s/\\\\$nl//g; s/${nl}[[:space:]]*-([^ ])/ -\\1/g" | tr '\f' '\n' | sed -E \
   -e "s/\\\\[\"']?//g" -e "s/[\$]([\"'])/\\1/g" \
   -e "s/\"([^\"' ;&|]*)\"/\\1/g" -e "s/'([^\"' ;&|]*)'/\\1/g" \
   -e '/SH +-[A-Z]*C |EVAL |[$][(]|`/b unsure' \
   -e "/^([^\"']|\"[^\"]*\"|'[^']*')*\$/!b unsure" -e "s/\"[^\"]*\"|'[^']*'/TEXT/g" -e 'b done' \
-  -e ':unsure' -e 's/[0-9&]*>+&?[0-9-]*/ /g' -e 's/[;&|]/ /g' -e '/BUNDLE[[:space:]](.*[^A-Z_])?DEPLOY(MENT[[:space:]]|[^A-Z_]|$)/s/$/ BUNDLE DEPLOY/' \
+  -e ':unsure' -e 's/[0-9&]*>+&?[0-9-]*/ /g' -e 's/[;&|]/ /g' -e 's/BUNDLE[[:space:]]/b&/' -e '/b.*[^A-Z_]DEPLOY(MENT[[:space:]]|[^A-Z_]|$)/s/$/ BUNDLE DEPLOY/' -e 's/b//' \
   -e ':done' -e "s/[\"']//g" -e 's/[0-9&]*>+&?[0-9-]*/ /g' | tr ';&|\t\r' '\n\n\n  ' | tr -s ' ')
 printf '%s' "$tidy" | grep -Eq 'DATABRICKS.*(DELETE|DESTROY)' && refuse RULE-CLI-DELETE "databricks delete or destroy"
 # Prod deploy: a target flag anywhere in the deploy command, or a target variable set anywhere in the call.

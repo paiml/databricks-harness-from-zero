@@ -173,16 +173,17 @@ part "inputs that are not one readable tool call refused, exit 2"
 big() { jq -cn --arg t "$1" --arg f "$2" --arg l "$3" --argjson n "$4" '{tool_name: $t, tool_input: {command: ($f + (" " + $l + "\n") * ($n / ($l | length) | ceil))[:$n]}}' > "$tmp/big.json"; }
 expect_big() {
   n=$((n + 1))
-  if timeout 5 sh "$hook" < "$tmp/big.json" > /dev/null 2>&1; then rc=0; else rc=$?; fi
-  if [ "$rc" -ne "$1" ]; then fail=$((fail + 1)); echo "FAIL: large input $2: exit $rc, expected $1 (124 is over 5 s)"; fi
+  if timeout "${3:-5}" sh "$hook" < "$tmp/big.json" > /dev/null 2>&1; then rc=0; else rc=$?; fi
+  if [ "$rc" -ne "$1" ]; then fail=$((fail + 1)); echo "FAIL: large input $2: exit $rc, expected $1 (124 is over ${3:-5} s)"; fi
 }
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 big Bash 'ls' 'a b "c d" \' 100000; expect_big 0 'of quotes and spaces'
 big Bash 'ls' 'delete /* -- drop' 100000; expect_big 0 'of open comments'
+big Bash 'ls "$(pwd)"' 'bundle deployed \' 100000; expect_big 0 'of one unclear line' 2
 big Bash 'ls' 'a b' 800000; expect_big 2 'over the limit'
 big Write 'notes' 'a b' 800000; expect_big 0 'in a written file'
-part "large inputs: text over the size limit refused, the three others allowed"
+part "large inputs: text over the size limit refused, the four others allowed"
 # A missing tool refuses every call. The first round has all tools and must pass.
 safe='{"tool_name":"Bash","tool_input":{"command":"ls"}}'
 shell=$(command -v sh)
