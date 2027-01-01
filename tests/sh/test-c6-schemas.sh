@@ -1,7 +1,12 @@
 #!/bin/sh
-# The demos may run in a workspace that already has data, so they write only to their own two schemas:
-# harness_sales and harness_soccer. The old names, sales and soccer_lab, are refused in every file a learner runs, reads
-# or types for C6. Then faults are planted in a copy, and each must be refused. Run from the repo root.
+# The demos may run in a workspace that already has data. This test reads the text of every .sql file under notebooks, src
+# and lab, statement by statement. A statement ends at a semicolon or at the end of a cell. It must be a read, or one of:
+#   CREATE SCHEMA IF NOT EXISTS, CREATE VOLUME IF NOT EXISTS, CREATE OR REPLACE TABLE ... AS SELECT, SHOW GRANTS ON TABLE,
+#   and GRANT or REVOKE of SELECT ON TABLE for `account users`, each on harness_sales or harness_soccer.
+# A read starts with SELECT or WITH and holds no word that writes. What could hide a statement from this test is refused:
+# a MAGIC line, a block comment, and a -- after a quote. It does not run the SQL and does not look inside functions.
+# The old names, sales and soccer_lab, are refused as schema names in every file a learner runs, reads or types for C6, in any
+# letter case and with or without backticks. Then faults are planted in a copy, and each must be refused. Run from the repo root.
 set -u
 fail=0
 bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
@@ -10,14 +15,21 @@ trap 'rm -rf "${tmp:?}"' EXIT
 own='(harness_sales|harness_soccer)'
 
 # One statement per line, in lower case, without comments and without extra spaces.
-statements() { sed 's/--.*//' "$1" | tr 'A-Z\n\t' 'a-z  ' | tr ';' '\n' | sed -e 's/  */ /g' -e 's/^ //' -e 's/ $//' | grep .; }
+statements() {
+  sed -e 's/^ *-- *COMMAND -*.*/;/' -e 's/--.*//' "$1" | tr 'A-Z\n\t\r' 'a-z   ' | tr ';' '\n' | sed -e 's/  */ /g' -e 's/^ //' -e 's/ $//' | grep .
+}
+writes='insert|overwrite|update|delete|merge|copy|create|replace|alter|drop|undrop|truncate|grant|revoke|call|execute|restore|optimize|vacuum|into'
 
 # problems ROOT: one line per problem in the files under ROOT.
 problems() {
-  (cd "$1" && grep -rnE '(^|[^A-Za-z0-9_])(soccer_lab([^A-Za-z0-9_]|$)|sales[./]|schema (if not exists )?sales([^A-Za-z0-9_]|$))' \
-    notebooks src lab docs fixtures scripts contracts tests/c6 CLAUDE.md) | sed 's/^/old schema name: /'
-  for f in "$1"/notebooks/*.sql "$1"/src/sql/*.sql; do
-    statements "$f" | grep -vE "^(select|with|show grants on table ${own}[.][a-z_]+$)" \
+  (cd "$1" && find notebooks src lab docs fixtures scripts contracts tests/c6 CLAUDE.md -type f) | while IFS= read -r f; do
+    tr -d '`' < "$1/$f" | grep -inE '(^|[^a-z0-9_])(soccer_lab([^a-z0-9_]|$)|sales *[./]|workspace *[.] *sales([^a-z0-9_]|$)|schema (if not exists )?sales([^a-z0-9_]|$))' \
+      | sed "s|^|old schema name: $f:|"
+  done
+  find "$1/notebooks" "$1/src" "$1/lab" -name '*.sql' | while IFS= read -r f; do
+    grep -niE "^ *-- *MAGIC|/[*]|^[^-]*(-[^-]+)*['\"\`].*--" "$f" | sed "s|^|$(basename "$f") has text that can hide a statement: |"
+    statements "$f" | awk -v writes="(^|[^a-z0-9_])($writes)([^a-z0-9_]|\$)" '!(/^(select|with) / && $0 !~ writes)' \
+      | grep -vE "^show grants on table ${own}[.][a-z_]+$" \
       | grep -vE "^(create schema if not exists $own|create volume if not exists workspace[.]${own}[.]raw)$" \
       | grep -vE "^create or replace table ${own}[.][a-z_]+ as select " \
       | grep -vE "^(grant select on table ${own}[.][a-z_]+ to|revoke select on table ${own}[.][a-z_]+ from) \`account users\`$" \
@@ -76,4 +88,4 @@ refuse lab/c6/lab2/README.md 'Read `Soccer_Lab`.`match_clean`.'
 refuse lab/c6/lab2/README.md 'Look in `workspace`.`sales` for it.'
 
 [ "$fail" -eq 0 ] || { echo "c6 schemas: $fail failure(s)"; exit 1; }
-echo "c6 schemas OK: the demos write to harness_sales and harness_soccer only; $planted planted faults refused"
+echo "c6 schemas OK: every statement reads, or writes to harness_sales or harness_soccer; $planted planted faults refused"

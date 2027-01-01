@@ -18,6 +18,7 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 trap 'exit 1' INT TERM
 tree=$tmp/tree
+repo=.  # where the commits of the runs are read
 mkdir "$tmp/bin" "$tmp/seen" && cp -R . "$tree" || exit 1
 
 # A duckdb that gives a wrong answer, and leaves a mark, when its input ends with the file $DEMO_SQL.
@@ -110,9 +111,18 @@ problems() {
     and all(.[]; type == "string" and test("^[^|\\n]*[^|\\s]$")) and (.date | test("^20[0-9]{2}-[01][0-9]-[0-3][0-9]$")) and (.commit | test("^[0-9a-f]{40}$")))' "$1" > /dev/null 2>&1 \
     || { echo "a run has a missing, unknown or empty field"; return; }
   grep -qxF "$(status_line "$1")" "$2" || echo "the guide and the list do not name the same runs on Databricks"
-  jq -r '.databricks_runs[] | .lesson + " " + .file_sha256' "$1" > "$tmp/runs"
+  jq -r '.databricks_runs[] | [.lesson, .file_sha256, .commit, .date] | join(" ")' "$1" > "$tmp/runs"
   cut -d' ' -f1 "$tmp/runs" | sort | uniq -d | sed 's/$/: two runs are listed, keep the last/'
-  while read -r l _ <&4; do
+  while read -r l sum commit day <&4; do
+    # jq turns 30 February into 2 March, so a day that does not exist comes back changed.
+    jq -en --arg d "$day" '($d | strptime("%Y-%m-%d") | mktime | strftime("%Y-%m-%d")) == $d and $d <= (now | strftime("%Y-%m-%d"))' > /dev/null 2>&1 \
+      || echo "$l: [$day] is not a day up to today (UTC)"
+    file=$(awk -F'|' -v l="$l" '$1 == l { print $3; exit }' "$tmp/demos")
+    if [ -z "$file" ]; then echo "$l: a run is listed, and no demo"
+    elif ! git -C "$repo" cat-file -e "$commit^{commit}" 2>/dev/null; then echo "$l: commit $commit is not in this clone; fetch the full history (git fetch --unshallow)"
+    elif [ "$(git -C "$repo" show "$commit:$file" 2>/dev/null | sha256sum | cut -c1-64)" != "$sum" ]; then
+      echo "$l: $file at commit $(printf %.7s "$commit") is not the text that was run"
+    fi
     sed -n '/^## Demos in the browser/,/^## Demos in the terminal/p' "$2" | grep -q "^### $l " || echo "$l: a run is listed, and this is not a browser demo"
   done 4< "$tmp/runs"
 # FALSIFY-DEMO-001
@@ -129,8 +139,8 @@ problems() {
     grep -qxF "### $title" "$2" || echo "$l: no guide section [$title]"
     case $file in /*|*..*) echo "$l: [$file] is outside the repo"; continue ;; esac
     [ -f "$file" ] || { echo "$l: no file [$file]"; continue; }
-    ran=$(sed -n "s/^$l //p" "$tmp/runs")
-    [ -z "$ran" ] || sha256sum "$file" | grep -q "^$ran " || echo "$l: $file is not the text that was run on Databricks"
+    ran=$(awk -v l="$l" '$1 == l { print $2; exit }' "$tmp/runs")
+    [ -z "$ran" ] || sha256sum "$tree/$file" | grep -q "^$ran " || echo "$l: $file is not the text that was run on Databricks"
     case $test in */test-demo-contract.sh|*/test-contract.sh|tests/sh/test-*/*) ok=no ;; tests/sh/test-*.sh) ok=yes ;; *) ok=no ;; esac
     [ "$ok" = yes ] || { echo "$l: $test cannot back a demo"; continue; }
     [ -f "$test" ] || { echo "$l: no test [$test]"; continue; }

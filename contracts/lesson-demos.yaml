@@ -111,7 +111,7 @@ falsification_tests:
     test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-003
     if_fails: A demo looks checked when it is not
   - id: FALSIFY-DEMO-004
-    rule: The contract and the guide name the same runs on Databricks, and each run was of the file as it is now
-    prediction: a run that only one of them names, a run of a terminal demo, and a run of another text are refused
+    rule: The contract and the guide name the same runs on Databricks, and each run was of the file as it is now and as it is in the commit the run names
+    prediction: a run that only one of them names, a run of a terminal demo or of no demo, a run of another text, a commit that is missing or holds another text, and a date that does not exist or has not come are refused
     test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-004
     if_fails: A reader believes a demo ran in a workspace when it did not
