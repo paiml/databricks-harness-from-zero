@@ -21,7 +21,7 @@ full="$tmp/full.md"
   echo 'Stage: `src/sql/daily_totals.sql`'
   echo '| Row | Value |'
   echo '|---|---|'
-  echo '| Tools it may use | SQL warehouse; read on sales.orders only |'
+  echo '| Tools it may use | SQL warehouse; read on harness_sales.orders only |'
   echo '| Context it reads | fixtures/orders.csv schema and src/sql/daily_totals.sql |'
   echo '| Checks it lacks | no check that amount is non-negative |'
   echo '| Record it writes | one row per order_date, printed to the notebook |'
@@ -66,8 +66,8 @@ unnamed="$tmp/unnamed.md"
   echo '| Record it writes | one row per order date, printed to the notebook |'
 } > "$unnamed"
 out=$(sh scripts/c6_lab1_check.sh "$unnamed" 2>&1); rc=$?
-if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'naming sales.orders'; then
-  fail=$((fail + 1)); echo "FAIL: long rows without sales.orders exit $rc, expected non-zero naming sales.orders"
+if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'naming harness_sales.orders'; then
+  fail=$((fail + 1)); echo "FAIL: long rows without harness_sales.orders exit $rc, expected non-zero naming harness_sales.orders"
 fi
 
 nb=notebooks/c6_stage_units.sql

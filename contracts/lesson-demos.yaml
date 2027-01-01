@@ -1,15 +1,16 @@
 # The 16 lesson demos, listed in contracts/demos/lesson-demos.json and grouped by what backs each one:
 #   terminal_output_compared      a test runs the command and compares what it prints with tests/c6/terminal_expected.txt
 #   sql_checked_in_duckdb         a test runs the SQL in duckdb on the fixtures, not on Databricks, and checks the result
-#   page_steps_not_run            nobody has done the workspace steps; a test reads only the file
+#   page_steps_no_test            no test can do the workspace steps; a test reads only the file
 #   terminal_output_not_compared  a terminal demo whose output no test inside make gate compares; not_checked names the test that does
-# run_on_databricks changes only after someone has followed the guide in a workspace.
+# not_checked says what the test leaves open. databricks_runs lists the demos someone ran by hand in a workspace, with the
+# guide: when, which commit, the sha256 of the file that was run, and what was seen. A demo that is not in it was not run there.
 metadata:
   version: 1.0.0
   kind: pattern
   created: '2027-01-01'
   author: PAIML Engineering
-  description: The 16 lesson demos, each with its file, its guide section, its test and what that test proves. None has been run on Databricks yet.
+  description: The 16 lesson demos, each with its file, its guide section, its test and what that test proves. The demos that were run on Databricks are listed with date and commit.
   references:
     - contracts/demos/lesson-demos.json
     - docs/c6/RUN-ON-DATABRICKS.md
@@ -23,9 +24,10 @@ vocabulary:
   prefix: demo
   root_class: ont:DemoSet
   nested:
+    databricks_runs: ont:DatabricksRun
     terminal_output_compared: ont:ComparedDemo
     sql_checked_in_duckdb: ont:PartlyCheckedDemo
-    page_steps_not_run: ont:PartlyCheckedDemo
+    page_steps_no_test: ont:PartlyCheckedDemo
     terminal_output_not_compared: ont:PartlyCheckedDemo
 
 # `pv lint contracts --gate shapes` checks the form of each contract and each demo. A closed shape refuses a field it
@@ -41,11 +43,21 @@ shapes:
     targetClass: ont:DemoSet
     closed: true
     properties:
-      - {path: demo:run_on_databricks, minCount: 1, maxCount: 1, in: [false]}
+      - {path: demo:databricks_runs, class: ont:DatabricksRun}
       - {path: demo:terminal_output_compared, minCount: 1, class: ont:ComparedDemo}
       - {path: demo:sql_checked_in_duckdb, minCount: 1, class: ont:PartlyCheckedDemo}
-      - {path: demo:page_steps_not_run, minCount: 1, class: ont:PartlyCheckedDemo}
+      - {path: demo:page_steps_no_test, minCount: 1, class: ont:PartlyCheckedDemo}
       - {path: demo:terminal_output_not_compared, minCount: 1, class: ont:PartlyCheckedDemo}
+  - id: demo-databricks-run
+    targetClass: ont:DatabricksRun
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: '^[1-3]\.[1-3]\.[1-5]$'}
+      - {path: demo:date, minCount: 1, maxCount: 1, pattern: '^20[0-9]{2}-[01][0-9]-[0-3][0-9]$'}
+      - {path: demo:commit, minCount: 1, maxCount: 1, pattern: '^[0-9a-f]{40}$'}
+      - {path: demo:file_sha256, minCount: 1, maxCount: 1, pattern: '^[0-9a-f]{64}$'}
+      - {path: demo:saw, minCount: 1, maxCount: 1, pattern: '\.$'}
+      - {path: demo:not_run, maxCount: 1, pattern: '\.$'}
   - id: demo-compared
     targetClass: ont:ComparedDemo
     closed: true
@@ -101,7 +113,7 @@ falsification_tests:
     test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-003
     if_fails: A demo looks checked when it is not
   - id: FALSIFY-DEMO-004
-    rule: The contract and the guide say that no demo has been run on Databricks
-    prediction: removing either statement is refused
+    rule: The contract and the guide name the same runs on Databricks, and each run was of the file as it is now and as it is in the commit the run names
+    prediction: a run that only one of them names, a run of a terminal demo or of no demo, a run of another text, a commit that is missing, does not hold the file or holds another text, and a date that does not exist, has not come or is before the commit are refused
     test: tests/sh/test-demo-contract.sh FALSIFY-DEMO-004
-    if_fails: A reader believes the demos ran in a workspace
+    if_fails: A reader believes a demo ran in a workspace when it did not

@@ -18,6 +18,7 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 trap 'exit 1' INT TERM
 tree=$tmp/tree
+repo=.  # where the commits of the runs are read
 mkdir "$tmp/bin" "$tmp/seen" && cp -R . "$tree" || exit 1
 
 # A duckdb that gives a wrong answer, and leaves a mark, when its input ends with the file $DEMO_SQL.
@@ -85,23 +86,48 @@ command_reads() { with_broken "$2" prints "$1"; stored "$1" | cmp -s - "$tmp/pri
 group_of() {
   if sed -n '/^## Demos in the terminal/,$p' "$2" | grep -q "^### $1 "; then
     if grep -qxF "== $1" "$printed"; then echo terminal_output_compared; else echo terminal_output_not_compared; fi
-  elif section "$1" "$2" | grep -qF '**Reset:**'; then echo page_steps_not_run
+  elif section "$1" "$2" | grep -qF '**Reset:**'; then echo page_steps_no_test
   else echo sql_checked_in_duckdb; fi
 }
 section() { awk -v l="### $1 " 'index($0, l) == 1 { on = 1; next } /^##/ { on = 0 } on' "$2"; }
+
+# What the guide must say about runs on Databricks, from the runs in the list.
+status_line() {
+  jq -r '.databricks_runs | if length == 0 then "**Not run on Databricks yet.**"
+    else "**Run on Databricks Free Edition:** " + (map("\(.lesson) (\(.date), \(.commit[0:7]))") | join(", ")) + "." end' "$1"
+}
 
 # problems LIST GUIDE [LESSON]: one line per problem. With LESSON, only that demo is looked at in depth.
 problems() {
   [ "$(jq -s length "$1" 2>/dev/null)" = 1 ] || { echo "the list is not one JSON document"; return; }
   # A key given twice, or any other form than the one jq writes, could hide an entry.
   jq . "$1" 2>/dev/null | cmp -s - "$1" || echo "the list is not in the form jq writes"
-  jq -e '(keys - ["run_on_databricks"] | sort) == (["terminal_output_compared", "sql_checked_in_duckdb", "page_steps_not_run", "terminal_output_not_compared"] | sort)
-    and ([del(.run_on_databricks)[][] | (keys - ["not_checked"] == ["file", "guide", "lesson", "test"]) and all(.[]; type == "string" and test("^[^|\\n]*[^|\\s]$"))] | all)' "$1" > /dev/null 2>&1 \
-    && jq -r 'del(.run_on_databricks) | to_entries[] | .key as $group | .value[] | [.lesson, .guide, .file, .test, $group, .not_checked // ""] | join("|")' "$1" > "$tmp/demos" \
+  jq -e '(keys - ["databricks_runs"] | sort) == (["terminal_output_compared", "sql_checked_in_duckdb", "page_steps_no_test", "terminal_output_not_compared"] | sort)
+    and ([del(.databricks_runs)[][] | (keys - ["not_checked"] == ["file", "guide", "lesson", "test"]) and all(.[]; type == "string" and test("^[^|\\n]*[^|\\s]$"))] | all)' "$1" > /dev/null 2>&1 \
+    && jq -r 'del(.databricks_runs) | to_entries[] | .key as $group | .value[] | [.lesson, .guide, .file, .test, $group, .not_checked // ""] | join("|")' "$1" > "$tmp/demos" \
     || { echo "an entry or a group has a missing, unknown or empty field"; return; }
 # FALSIFY-DEMO-004
-  jq -e '.run_on_databricks == false' "$1" > /dev/null || echo "the list does not say run_on_databricks: false"
-  grep -qF '**Not run on Databricks yet.**' "$2" || echo "the guide does not say it was not run on Databricks"
+  jq -e '.databricks_runs | type == "array" and all(.[]; (keys - ["not_run"]) == ["commit", "date", "file_sha256", "lesson", "saw"]
+    and all(.[]; type == "string" and test("^[^|\\n]*[^|\\s]$")) and (.date | test("^20[0-9]{2}-[01][0-9]-[0-3][0-9]$")) and (.commit | test("^[0-9a-f]{40}$")))' "$1" > /dev/null 2>&1 \
+    || { echo "a run has a missing, unknown or empty field"; return; }
+  grep -qxF "$(status_line "$1")" "$2" || echo "the guide and the list do not name the same runs on Databricks"
+  jq -r '.databricks_runs[] | [.lesson, .file_sha256, .commit, .date] | join(" ")' "$1" > "$tmp/runs"
+  cut -d' ' -f1 "$tmp/runs" | sort | uniq -d | sed 's/$/: two runs are listed, keep the last/'
+  while read -r l sum commit day <&4; do
+    # jq turns 30 February into 2 March, so a day that does not exist comes back changed.
+    jq -en --arg d "$day" '($d | strptime("%Y-%m-%d") | mktime | strftime("%Y-%m-%d")) == $d and $d <= (now | strftime("%Y-%m-%d"))' > /dev/null 2>&1 \
+      || echo "$l: [$day] is not a day up to today (UTC)"
+    file=$(awk -F'|' -v l="$l" '$1 == l { print $3; exit }' "$tmp/demos")
+    if [ -z "$file" ]; then echo "$l: a run is listed, and no demo"
+    elif ! git -C "$repo" cat-file -e "$commit^{commit}" 2>/dev/null; then echo "$l: commit $commit is not in this clone; fetch the full history (git fetch --unshallow)"
+    elif ! git -C "$repo" show "$commit:$file" > "$tmp/at_commit" 2>/dev/null; then echo "$l: $file is not in commit $(printf %.7s "$commit")"
+    else
+      [ "$(sha256sum < "$tmp/at_commit" | cut -c1-64)" = "$sum" ] || echo "$l: $file at commit $(printf %.7s "$commit") is not the text that was run"
+      made=$(TZ=UTC0 git -C "$repo" show -s --date=format-local:%Y-%m-%d --format=%cd "$commit")
+      [ "$(printf '%s\n' "$made" "$day" | sort | head -n 1)" = "$made" ] || echo "$l: the run of $day is older than its commit $(printf %.7s "$commit"), made on $made UTC"
+    fi
+    sed -n '/^## Demos in the browser/,/^## Demos in the terminal/p' "$2" | grep -q "^### $l " || echo "$l: a run is listed, and this is not a browser demo"
+  done 4< "$tmp/runs"
 # FALSIFY-DEMO-001
   for l in $lessons; do
     n=$(cut -d'|' -f1 "$tmp/demos" | grep -cxF "$l")
@@ -116,6 +142,8 @@ problems() {
     grep -qxF "### $title" "$2" || echo "$l: no guide section [$title]"
     case $file in /*|*..*) echo "$l: [$file] is outside the repo"; continue ;; esac
     [ -f "$file" ] || { echo "$l: no file [$file]"; continue; }
+    ran=$(awk -v l="$l" '$1 == l { print $2; exit }' "$tmp/runs")
+    [ -z "$ran" ] || sha256sum "$tree/$file" | grep -q "^$ran " || echo "$l: $file is not the text that was run on Databricks"
     case $test in */test-demo-contract.sh|*/test-contract.sh|tests/sh/test-*/*) ok=no ;; tests/sh/test-*.sh) ok=yes ;; *) ok=no ;; esac
     [ "$ok" = yes ] || { echo "$l: $test cannot back a demo"; continue; }
     [ -f "$test" ] || { echo "$l: no test [$test]"; continue; }
@@ -153,28 +181,69 @@ refuse() {
 }
 cp "$list" "$tmp/list"; cp "$guide" "$tmp/guide"
 # in_list WHAT LESSON JQ: change the list. set_field and move are the two common changes.
-in_list() { jq "$3" "$list" > "$tmp/list"; refuse "$1" "$2"; }
-set_field() { in_list "$1" "$2" "(.[] | arrays | .[] | select(.lesson == \"$2\")) |= (. + {$3})"; }
-move() { in_list "$1" "$2" "(.[] | arrays | .[] | select(.lesson == \"$2\")) as \$d | del(.[] | arrays | .[] | select(.lesson == \"$2\")) | .$3 += [\$d + {not_checked: \"Nothing.\"}]"; }
+groups='(.terminal_output_compared, .sql_checked_in_duckdb, .page_steps_no_test, .terminal_output_not_compared)'
+in_list() { jq "$(printf '%s' "$3" | sed "s/[$]groups/$groups/g")" "$list" > "$tmp/list"; refuse "$1" "$2"; }
+set_field() { in_list "$1" "$2" "(\$groups | .[] | select(.lesson == \"$2\")) |= (. + {$3})"; }
+move() { in_list "$1" "$2" "(\$groups | .[] | select(.lesson == \"$2\")) as \$d | del(\$groups | .[] | select(.lesson == \"$2\")) | .$3 += [\$d + {not_checked: \"Nothing.\"}]"; }
 in_guide() { sed "$3" "$guide" > "$tmp/guide"; refuse "$1" "$2"; }
 
 { echo '[]'; cat "$list"; } > "$tmp/list"; refuse 'not one JSON document' 1.2.3
-in_list 'demo 2.1.3 is listed 0 times' 2.1.3 'del(.[] | arrays | .[] | select(.lesson == "2.1.3"))'
-in_list 'demo 1.1.3 is listed 2 times' 1.1.3 '.page_steps_not_run += [.page_steps_not_run[0]]'
-in_list '17 demos listed' 9.9.9 '.page_steps_not_run += [.page_steps_not_run[0] + {lesson: "9.9.9"}]'
+in_list 'demo 2.1.3 is listed 0 times' 2.1.3 'del($groups | .[] | select(.lesson == "2.1.3"))'
+in_list 'demo 1.1.3 is listed 2 times' 1.1.3 '.page_steps_no_test += [.page_steps_no_test[0]]'
+in_list '17 demos listed' 9.9.9 '.page_steps_no_test += [.page_steps_no_test[0] + {lesson: "9.9.9"}]'
 field='missing, unknown or empty field'
-in_list "$field" 1.2.3 'del(.page_steps_not_run[1].lesson)'
-in_list "$field" 1.2.3 '.page_steps_not_run[1] |= (.Lesson = .lesson | del(.lesson))'
-in_list "$field" 1.2.3 '.page_steps_not_run[1].evidence = "passed"'
-in_list "$field" 1.2.3 '.page_steps_not_run += ["1.2.3"]'
-in_list "$field" 1.2.3 '.passed = [.page_steps_not_run[1]]'
+in_list "$field" 1.2.3 'del(.page_steps_no_test[1].lesson)'
+in_list "$field" 1.2.3 '.page_steps_no_test[1] |= (.Lesson = .lesson | del(.lesson))'
+in_list "$field" 1.2.3 '.page_steps_no_test[1].evidence = "passed"'
+in_list "$field" 1.2.3 '.page_steps_no_test += ["1.2.3"]'
+in_list "$field" 1.2.3 '.passed = [.page_steps_no_test[1]]'
 set_field "$field" 1.2.3 'not_checked: ""'
 set_field "$field" 1.2.3 'not_checked: " "'
 set_field "$field" 1.2.3 'not_checked: null'
-in_list '1.2.3: not_checked is missing' 1.2.3 'del(.page_steps_not_run[1].not_checked)'
+in_list '1.2.3: not_checked is missing' 1.2.3 'del(.page_steps_no_test[1].not_checked)'
 sed 's/^\( *\)"lesson": "1.2.3",/\1"lesson": "1.2.4",\n&/' "$list" > "$tmp/list"; refuse 'not in the form jq writes' 1.2.3
-in_list 'the list does not say' 1.2.3 '.run_on_databricks = true'
-in_guide 'the guide does not say' 1.2.3 's/Not run on Databricks yet/Run on Databricks/'
+# A run on Databricks that did not happen, is not described, or was of another text.
+in_run() { in_list "$1" 1.2.3 "(.databricks_runs[] | select(.lesson == \"1.2.3\")) |= $2"; }
+same='the guide and the list do not name the same runs on Databricks'
+in_list "$same" 1.2.3 'del(.databricks_runs[0])'
+in_list "$same" 1.2.3 '.databricks_runs = []'
+in_guide "$same" 1.2.3 '/^[*][*]Run on Databricks/s/ 1.2.3 ([^)]*),//'
+in_guide "$same" 1.2.3 '/^[*][*]Run on Databricks/s/[.]$/, 1.2.4 (2027-01-01, 0000000)./'
+in_run "$same" '(.date = "2027-01-02")'
+in_run 'is not the text that was run on Databricks' '(.file_sha256 |= sub("^...."; "0000"))'
+in_list '1.2.4: a run is listed, and this is not a browser demo' 1.2.4 '.databricks_runs += [.databricks_runs[0] + {lesson: "1.2.4"}]'
+in_list 'two runs are listed' 1.1.3 '.databricks_runs += [.databricks_runs[0]]'
+field='a run has a missing, unknown or empty field'
+in_run "$field" '(.saw = "")'
+in_run "$field" 'del(.commit)'
+in_run "$field" '(.commit = "main")'
+in_run "$field" '(.passed = "yes")'
+in_list "$field" 1.2.3 'del(.databricks_runs)'
+# The commit must hold the text that was run, and the date must be a day that has come.
+in_list '1.3.3: notebooks/c6_stage_units.sql at commit c25f112 is not the text that was run' 1.3.3 \
+  '(.databricks_runs[] | select(.lesson == "1.3.3")).commit = (.databricks_runs[] | select(.lesson == "1.2.3")).commit'
+none=0000000000000000000000000000000000000000
+in_run "1.2.3: commit $none is not in this clone" "(.commit = \"$none\")"
+in_run '1.2.3: [2027-02-30] is not a day up to today' '(.date = "2027-02-30")'
+in_run '1.2.3: [2099-12-31] is not a day up to today' '(.date = "2099-12-31")'
+sed 's/^### 1.2.5 /### 1.2.9 A demo that is not in the list\n\n&/' "$guide" > "$tmp/guide"
+in_list '1.2.9: a run is listed, and no demo' 1.2.9 '.databricks_runs += [.databricks_runs[0] + {lesson: "1.2.9"}]'
+# The file changed, and its new sha256 written beside the old commit.
+grants=notebooks/c6_grants.sql
+cp "$tree/$grants" "$tmp/kept"; echo '-- changed after the run' >> "$tree/$grants"; edit=grants
+in_run "1.2.3: $grants at commit c25f112 is not the text that was run" "(.file_sha256 = \"$(sha256sum < "$tree/$grants" | cut -c1-64)\")"
+cp "$tmp/kept" "$tree/$grants"; edit=none
+# A commit from before the file, with the sha256 of nothing beside an empty file. Then a run from before its own commit.
+first=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+cp "$tree/$grants" "$tmp/kept"; : > "$tree/$grants"; edit=empty
+in_run "1.2.3: $grants is not in commit $(printf %.7s "$first")" "(.commit = \"$first\" | .file_sha256 = \"$(sha256sum < "$tree/$grants" | cut -c1-64)\")"
+cp "$tmp/kept" "$tree/$grants"; edit=none
+in_run '1.2.3: the run of 2026-01-01 is older than its commit c25f112' '(.date = "2026-01-01")'
+# A clone without the history cannot check a run, so it must fail and say why.
+git clone -q --depth 1 "file://$PWD" "$tmp/shallow" 2>/dev/null || bad "no shallow clone to test with"
+repo=$tmp/shallow
+in_run 'is not in this clone; fetch the full history' '(.saw = "The same.")'
+repo=.
 in_guide 'no guide section [1.2.5 Read before you write]' 1.2.5 's/^### 1.2.5 .*/### 1.2.5 Renamed/'
 set_field 'is for another demo' 1.2.4 'guide: "1.3.4 One stage, one test"'
 set_field 'no file [notebooks/gone.sql]' 1.2.3 'file: "notebooks/gone.sql"'
@@ -197,7 +266,7 @@ for l in 1.2.3 2.2.3 1.1.5; do move "$l: listed as sql_checked_in_duckdb" "$l" s
 sed 's|[*][*]Reset:[*][*] the last cell.||' "$guide" > "$tmp/guide"
 move '1.2.3: tests/sh/test-c6-demos.sh does not check the result of notebooks/c6_grants.sql' 1.2.3 sql_checked_in_duckdb
 move '1.1.3: listed as terminal_output_compared' 1.1.3 terminal_output_compared
-move '1.2.5: listed as page_steps_not_run' 1.2.5 page_steps_not_run
+move '1.2.5: listed as page_steps_no_test' 1.2.5 page_steps_no_test
 move '1.2.4: listed as terminal_output_not_compared' 1.2.4 terminal_output_not_compared
 
 # A duckdb run taken out of the cited test. The name of the file stays there, in a comment.
@@ -227,4 +296,4 @@ first_lines sh | grep -q 'started from inside itself' || bad "a nested run is no
 first_lines env -u DEMO_CONTRACT_RUNNING PATH="$tmp/bin:$PATH" sh | grep -q 'is the stand-in' || bad "the stand-in is taken for duckdb"
 
 [ "$fail" -eq 0 ] || { echo "demo contract: $fail failure(s)"; exit 1; }
-echo "demo contract OK: 16 demos, each once, each in the group its test earns; $planted planted faults refused"
+echo "demo contract OK: 16 demos, each once, each in the group its test earns, $(jq '.databricks_runs | length' "$list") run on Databricks; $planted planted faults refused"

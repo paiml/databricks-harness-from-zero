@@ -1,6 +1,6 @@
 #!/bin/sh
 # C6 lab 1 check: the harness map has four rows of real content (at least 12 characters each),
-# names the stage it maps, and has a line naming sales.orders.
+# names the stage it maps, and has a line naming harness_sales.orders.
 # Usage: sh scripts/c6_lab1_check.sh [path/to/harness-map.md]   (default: harness-map.md)
 set -u
 map=${1:-harness-map.md}
@@ -26,8 +26,8 @@ if ! grep -qF "$stage" "$map"; then
   echo "c6 lab 1 FAIL: $map does not name the stage $stage"
   exit 1
 fi
-if ! grep -qF 'sales.orders' "$map"; then
-  echo "c6 lab 1 FAIL: $map has no line naming sales.orders"
+if ! grep -qF 'harness_sales.orders' "$map"; then
+  echo "c6 lab 1 FAIL: $map has no line naming harness_sales.orders"
   exit 1
 fi
 echo "c6 lab 1 OK: 4 of 4 rows filled, stage named ($map)"

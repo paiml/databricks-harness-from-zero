@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run a learner's SQL file in duckdb against fixtures/match.csv (loaded as soccer_lab.match_clean),
+# Run a learner's SQL file in duckdb against fixtures/match.csv (loaded as harness_soccer.match_clean),
 # then compare its CSV output, header included, with a stored expected CSV.
 # The header must match exactly (column names and order); the rows must match the expected file exactly.
 # Usage: sh scripts/c6_sql_check.sh LABEL SQLFILE EXPECTED_CSV
@@ -11,7 +11,7 @@ command -v duckdb >/dev/null 2>&1 || { echo "$label FAIL: duckdb is not installe
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 
-duckdb "$tmp/lab.duckdb" -bail -c "CREATE SCHEMA soccer_lab; CREATE TABLE soccer_lab.match_clean AS SELECT * FROM read_csv('fixtures/match.csv', header=true);" >/dev/null 2>"$tmp/err" \
+duckdb "$tmp/lab.duckdb" -bail -c "CREATE SCHEMA harness_soccer; CREATE TABLE harness_soccer.match_clean AS SELECT * FROM read_csv('fixtures/match.csv', header=true);" >/dev/null 2>"$tmp/err" \
   || { echo "$label FAIL: could not load fixtures/match.csv"; exit 1; }
 
 duckdb "$tmp/lab.duckdb" -bail -csv < "$sql" > "$tmp/out.csv" 2>"$tmp/err"; rc=$?

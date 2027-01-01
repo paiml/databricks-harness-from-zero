@@ -1,5 +1,65 @@
 {
-  "run_on_databricks": false,
+  "databricks_runs": [
+    {
+      "lesson": "1.1.3",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "cbc9a490cbfca6c3e99d37f76150711aa3522eeca0bcbf5ca0ef8cecc60b2031",
+      "saw": "Target: dev and Validation OK!, 0 files uploaded, a path that ends in dev, and the folders artifacts, files (empty) and state under dev in the tree.",
+      "not_run": "the reset, and the validate line as the guide has it now, with a sed that masks the user name. The run used grep and kept the lines with Name, Target and OK."
+    },
+    {
+      "lesson": "1.2.3",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "10f84072b9fac88b2e5a0068d2f1fe4a5751c79c60662f1d461b67a05c059ba8",
+      "saw": "one row: account users, SELECT, on harness_sales.orders. No MODIFY, no ALL PRIVILEGES.",
+      "not_run": "the reset."
+    },
+    {
+      "lesson": "1.2.5",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "f9a9412f49ef8b7585536b32124e799365cfe592d297e12dec69bc9ebb7abf62",
+      "saw": "the four rows of tests/c6/daily_totals_expected.csv."
+    },
+    {
+      "lesson": "1.3.3",
+      "date": "2027-01-01",
+      "commit": "4f7703b236d254c8c83b56f346a9cea704b71a95",
+      "file_sha256": "b7229f10d39c9135938d016136f6bfd28692a3acabb3ce6fbeedbf1f97409611",
+      "saw": "two saved versions, the one changed line in the compare, and the first version back after the restore."
+    },
+    {
+      "lesson": "2.1.3",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "06cc96041a1593a14b8408916b7867681956f50d47c2db0041d1fb802c63c230",
+      "saw": "null for clean_gate, and the error negative goals for planted_gate."
+    },
+    {
+      "lesson": "2.2.3",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "cfe7ae05b0cefb558c45e18945183ab872f42d9e6b4359ac139214fdbce4e77e",
+      "saw": "[REDACTED], with the dummy value of the guide in the scope.",
+      "not_run": "the reset."
+    },
+    {
+      "lesson": "3.1.4",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "1c8dd1c986bd78d133549281075dd05bd8f488224081734bf2ffc8ad5a645792",
+      "saw": "the three rows of tests/c6/lab2_expected.csv."
+    },
+    {
+      "lesson": "3.2.3",
+      "date": "2027-01-01",
+      "commit": "c25f112e62d1e0306155bfb3442bc9df440000c7",
+      "file_sha256": "ae2dc8ebd4bdfcdc48b38bcd6cf0546a16ff5fc31dc1395ade6ea0e4c2a0a4e7",
+      "saw": "the four rows of tests/c6/lab3_expected.csv. Databricks prints a zero as 0 or 0.0000."
+    }
+  ],
   "terminal_output_compared": [
     {
       "lesson": "1.2.4",
@@ -75,7 +135,7 @@
       "not_checked": "the same query on Databricks."
     }
   ],
-  "page_steps_not_run": [
+  "page_steps_no_test": [
     {
       "lesson": "1.1.3",
       "guide": "1.1.3 The dev target in the tree",

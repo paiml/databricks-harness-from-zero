@@ -14,11 +14,18 @@
 <https://ont.paiml.dev/v1alpha1/contract/lesson-demos> <https://ont.paiml.dev/v1alpha1/kind> "pattern"^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/prov#Entity> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DemoSet> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_not_run> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_not_run> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_not_run> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_not_run> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/run_on_databricks> "false"^^<http://www.w3.org/2001/XMLSchema#boolean> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/databricks_runs> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_no_test> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_no_test> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_no_test> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/page_steps_no_test> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/sql_checked_in_duckdb> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.sql_checked_in_duckdb.0> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/sql_checked_in_duckdb> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.sql_checked_in_duckdb.1> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/sql_checked_in_duckdb> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.sql_checked_in_duckdb.2> .
@@ -31,30 +38,81 @@
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/terminal_output_compared> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.terminal_output_compared.5> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/terminal_output_compared> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.terminal_output_compared.6> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos> <https://ont.paiml.dev/v1alpha1/demo/terminal_output_not_compared> <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.terminal_output_not_compared.0> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> <https://ont.paiml.dev/v1alpha1/demo/file> "databricks.yml"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.1.3 The dev target in the tree"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.1.3"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "validate, deploy and the workspace tree. The test reads the dev target in the file."^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.0> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> <https://ont.paiml.dev/v1alpha1/demo/file> "notebooks/c6_grants.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.2.3 Grants match the tool list"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "the grant itself and what SHOW GRANTS prints. The test compares the text of the statements."^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.1> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> <https://ont.paiml.dev/v1alpha1/demo/file> "notebooks/c6_stage_units.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.3.3 Each save is a revision"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.3.3"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "version history, compare and restore. The test runs the notebook SQL in duckdb."^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.2> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> <https://ont.paiml.dev/v1alpha1/demo/file> "notebooks/c6_secret_redaction.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> <https://ont.paiml.dev/v1alpha1/demo/guide> "2.2.3 Secrets stay in the scope"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> <https://ont.paiml.dev/v1alpha1/demo/lesson> "2.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "that the cell shows [REDACTED]. The test compares the text of the statement and looks for a value."^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_not_run.3> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "cbc9a490cbfca6c3e99d37f76150711aa3522eeca0bcbf5ca0ef8cecc60b2031"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.1.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <https://ont.paiml.dev/v1alpha1/demo/not_run> "the reset, and the validate line as the guide has it now, with a sed that masks the user name. The run used grep and kept the lines with Name, Target and OK."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.0> <https://ont.paiml.dev/v1alpha1/demo/saw> "Target: dev and Validation OK!, 0 files uploaded, a path that ends in dev, and the folders artifacts, files (empty) and state under dev in the tree."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "10f84072b9fac88b2e5a0068d2f1fe4a5751c79c60662f1d461b67a05c059ba8"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <https://ont.paiml.dev/v1alpha1/demo/not_run> "the reset."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.1> <https://ont.paiml.dev/v1alpha1/demo/saw> "one row: account users, SELECT, on harness_sales.orders. No MODIFY, no ALL PRIVILEGES."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "f9a9412f49ef8b7585536b32124e799365cfe592d297e12dec69bc9ebb7abf62"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.2.5"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.2> <https://ont.paiml.dev/v1alpha1/demo/saw> "the four rows of tests/c6/daily_totals_expected.csv."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> <https://ont.paiml.dev/v1alpha1/demo/commit> "4f7703b236d254c8c83b56f346a9cea704b71a95"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "b7229f10d39c9135938d016136f6bfd28692a3acabb3ce6fbeedbf1f97409611"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.3.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.3> <https://ont.paiml.dev/v1alpha1/demo/saw> "two saved versions, the one changed line in the compare, and the first version back after the restore."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "06cc96041a1593a14b8408916b7867681956f50d47c2db0041d1fb802c63c230"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> <https://ont.paiml.dev/v1alpha1/demo/lesson> "2.1.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.4> <https://ont.paiml.dev/v1alpha1/demo/saw> "null for clean_gate, and the error negative goals for planted_gate."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "cfe7ae05b0cefb558c45e18945183ab872f42d9e6b4359ac139214fdbce4e77e"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <https://ont.paiml.dev/v1alpha1/demo/lesson> "2.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <https://ont.paiml.dev/v1alpha1/demo/not_run> "the reset."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.5> <https://ont.paiml.dev/v1alpha1/demo/saw> "[REDACTED], with the dummy value of the guide in the scope."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "1c8dd1c986bd78d133549281075dd05bd8f488224081734bf2ffc8ad5a645792"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> <https://ont.paiml.dev/v1alpha1/demo/lesson> "3.1.4"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.6> <https://ont.paiml.dev/v1alpha1/demo/saw> "the three rows of tests/c6/lab2_expected.csv."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/DatabricksRun> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> <https://ont.paiml.dev/v1alpha1/demo/commit> "c25f112e62d1e0306155bfb3442bc9df440000c7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> <https://ont.paiml.dev/v1alpha1/demo/date> "2027-01-01"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> <https://ont.paiml.dev/v1alpha1/demo/file_sha256> "ae2dc8ebd4bdfcdc48b38bcd6cf0546a16ff5fc31dc1395ade6ea0e4c2a0a4e7"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> <https://ont.paiml.dev/v1alpha1/demo/lesson> "3.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.databricks_runs.7> <https://ont.paiml.dev/v1alpha1/demo/saw> "the four rows of tests/c6/lab3_expected.csv. Databricks prints a zero as 0 or 0.0000."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> <https://ont.paiml.dev/v1alpha1/demo/file> "databricks.yml"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.1.3 The dev target in the tree"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.1.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "validate, deploy and the workspace tree. The test reads the dev target in the file."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.0> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> <https://ont.paiml.dev/v1alpha1/demo/file> "notebooks/c6_grants.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.2.3 Grants match the tool list"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "the grant itself and what SHOW GRANTS prints. The test compares the text of the statements."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.1> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> <https://ont.paiml.dev/v1alpha1/demo/file> "notebooks/c6_stage_units.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.3.3 Each save is a revision"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> <https://ont.paiml.dev/v1alpha1/demo/lesson> "1.3.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "version history, compare and restore. The test runs the notebook SQL in duckdb."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.2> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> <https://ont.paiml.dev/v1alpha1/demo/file> "notebooks/c6_secret_redaction.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> <https://ont.paiml.dev/v1alpha1/demo/guide> "2.2.3 Secrets stay in the scope"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> <https://ont.paiml.dev/v1alpha1/demo/lesson> "2.2.3"^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> <https://ont.paiml.dev/v1alpha1/demo/not_checked> "that the cell shows [REDACTED]. The test compares the text of the statement and looks for a value."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/lesson-demos.page_steps_no_test.3> <https://ont.paiml.dev/v1alpha1/demo/test> "tests/sh/test-c6-demos.sh"^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.sql_checked_in_duckdb.0> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/PartlyCheckedDemo> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.sql_checked_in_duckdb.0> <https://ont.paiml.dev/v1alpha1/demo/file> "src/sql/daily_totals.sql"^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/lesson-demos.sql_checked_in_duckdb.0> <https://ont.paiml.dev/v1alpha1/demo/guide> "1.2.5 Read before you write"^^<http://www.w3.org/2001/XMLSchema#string> .

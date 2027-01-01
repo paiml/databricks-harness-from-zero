@@ -27,11 +27,13 @@ make gate     # fmt, lint, test, contract
 - `test`: base-R expectations in `tests/test-*.R`.
 - `contract`: every `contracts/*.yaml` validates with `pv validate` (from L08).
 
-A pull request must also pass these, each a step of its own in the CI job `gate`:
+A pull request must also pass these in the CI job `gate`. CI runs the two scripts of `make test-ci-checks` directly, each as its own step, and
+each of the other commands as one step:
 
 - `make json-check`: every tracked JSON file is one strict JSON document (`node`).
 - `make contract-shapes`: the contracts keep to their vocabulary and SHACL shapes (`pv`).
-- `make test-ci-checks`: each of these checks fails on a planted fault (`node`, `pv`, `pmat`). Then the two runs of lesson 1.1.5 against their stored output.
+- `make test-ci-checks` runs two scripts. `tests/sh/test-ci-checks.sh`: each of these checks fails on a planted fault (`node`, `pv`, `pmat`).
+  `tests/sh/test-gate-demo.sh`: the two runs of lesson 1.1.5 against their stored output. In CI the first run is the one of the `make gate` step.
 - `make comply`: the repo checks of `pmat`. Two of them are off; `.pmat.yaml` says which and why.
 
 ## Data
