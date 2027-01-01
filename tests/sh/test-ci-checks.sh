@@ -1,10 +1,10 @@
 #!/bin/sh
 # The CI-only checks can fail: json-check, contract-shapes and comply each run on a copy of the repo, first as it is,
-# then with a fault planted. The command is the one the workflow runs. Needs pv, jq and pmat. Run from the repo root.
+# then with a fault planted. The command is the one the workflow runs. Needs node, pv and pmat. Run from the repo root.
 set -u
 fail=0
 bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
-for t in jq pv pmat; do command -v "$t" > /dev/null || { echo "FAIL: $t is not installed"; exit 1; }; done
+for t in node pv pmat; do command -v "$t" > /dev/null || { echo "FAIL: $t is not installed"; exit 1; }; done
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 trap 'exit 1' INT TERM
@@ -16,15 +16,34 @@ git clone -q . "$tree" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C
   && git -C "$tree" add -A || { echo "FAIL: could not copy the repo"; exit 1; }
 # No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
 run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
-# The workflow runs each target as a step that can fail the job.
-for t in json-check contract-shapes test-ci-checks comply; do
-  grep -qxF "        run: make $t" .github/workflows/gate.yml || bad "gate.yml has no step that runs make $t"
-done
-grep -qE 'continue-on-error|\|\|' .github/workflows/gate.yml && bad "gate.yml lets a step fail without failing the job"
-# With "|| true" in the recipe comply could not fail the step, nor report that. The command is not spelled out here:
-# CB-2100 would take this script, which the gate runs too, for the step that runs comply.
-sed -n "/^comply:/,/^$/p" Makefile | tail -n +2 | tr -d "\n" | grep -qxE "$(printf "\t")pmat comply [c]heck" || bad "the comply recipe is not the bare command"
-grep -rlE "comply ([c]heck|[s]tatus)" scripts tests && bad "a script names the comply command, so CB-2100 could pass without the step"
+# workflow DIR: one line per way in which a new check could be missing, skipped or ignored. No step here needs a condition.
+workflow() {
+  w=$1/.github/workflows/gate.yml
+  for t in json-check contract-shapes test-ci-checks comply; do
+    grep -qxF "        run: make $t" "$w" || echo "gate.yml has no step that runs make $t"
+  done
+  grep -qE "continue-on-error|\|\|" "$w" && echo "gate.yml lets a step fail without failing the job"
+  grep -qE "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w" && echo "gate.yml has a condition or another shell, so a step could be skipped"
+  # With "|| true" in the recipe comply could not fail the step, nor report that. The command is not spelled out here:
+  # CB-2100 would take this script, which the gate runs too, for the step that runs comply.
+  sed -n "/^comply:/,/^$/p" "$1/Makefile" | tail -n +2 | tr -d "\n" | grep -qxE "$(printf "\t")pmat comply [c]heck" || echo "the comply recipe is not the bare command"
+  (cd "$1" && grep -rlE "comply ([c]heck|[s]tatus)" scripts tests) && echo "a script names the comply command, so CB-2100 could pass without the step"
+}
+# settings DIR: what .pmat.yaml says, comments left out, must be this and nothing else. A spelling that pmat reads and a
+# search would miss is then refused too.
+settings() {
+  grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1701 and CB-1700 off, CB-1308 at L3"
+}
+cat > "$tmp/settings" <<'YAML'
+comply:
+  checks:
+    cb-1701:
+      enabled: false
+    cb-1700:
+      enabled: false
+  thresholds:
+    min_verification_level: "L3"
+YAML
 
 # passes TARGET, and planted TARGET TEXT NAME FILE SED: with FILE edited, TARGET must fail and print TEXT.
 passes() { run "$1" || bad "$1 fails on the repo as it is: $(tail -n 3 "$tmp/out")"; }
@@ -38,21 +57,66 @@ planted() {
   cp "$tmp/save" "$tree/$4"
 }
 
+# refused FUNCTION TEXT NAME FILE SED: with FILE edited, FUNCTION must print TEXT.
+refused() {
+  cp "$tree/$4" "$tmp/save"
+  sed -i "$5" "$tree/$4"
+  cmp -s "$tree/$4" "$tmp/save" && bad "$3: the fault was not planted"
+  if "$1" "$tree" | grep -qF "$2"; then echo "$1 refuses: $3"; else bad "$1 misses: $3"; fi
+  cp "$tmp/save" "$tree/$4"
+}
+for f in workflow settings; do out=$("$f" .); [ -z "$out" ] || bad "$out"; done
+yml=.github/workflows/gate.yml
+refused workflow "could be skipped" "if: false on a step" "$yml" "s/^\( *\)run: make json-check$/\1if: false\n&/"
+refused workflow "could be skipped" "if: false on the job" "$yml" "s/^    runs-on:/    if: false\n&/"
+refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "s/^\( *\)run: make comply$/\1\"if\" : false\n&/"
+refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
+refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
+refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
+refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"
+refused settings "more or less" "CB-1308 at L1" .pmat.yaml "s/L3/L1/"
+
+# json NAME FILE BYTES: with a tracked FILE of these printf BYTES, json-check must fail and name the file.
+json() {
+  printf "$3" > "$tree/$2"; git -C "$tree" add -A
+  if run json-check; then bad "json-check passes with a fault: $1"
+  elif ! grep -qF "json: $2: " "$tmp/out"; then bad "json-check fails for another reason than: $1"
+  else echo "json-check refuses: $1"; fi
+  rm -f "$tree/$2"; git -C "$tree" add -A
+}
 passes json-check
-json=.claude/settings.json
-planted json-check "$json is not one" "a comma after the last value" "$json" '$s/}$/,}/'
-planted json-check "$json is not one" "an empty file" "$json" d
-planted json-check "$json is not one" "two documents in one file" "$json" '$a {}'
-planted json-check "$json is not one" "NaN for a number" "$json" '1s/{/{"n": NaN,/'
+json "a comma after the last value" x.json '{"a": 1,}'
+json "an empty file" x.json ''
+json "two documents in one file" x.json '{} {}'
+for n in NaN Infinity -Infinity inf +1 01 .5 1.; do json "$n for a number" x.json "{\"a\": $n}"; done
+json "a byte that is not UTF-8" x.json '{"a": "\377"}'
+json "a byte order mark" x.json '\357\273\277{}'
+json "a fault in a file named -h.json" -h.json '{'
+json "a fault in a file named -V.json" -V.json '{'
+json "a fault in a file with a space in its name" 'a b.json' '{'
+echo "{" > "$tree/broken.txt"
+for to in nowhere broken.txt; do
+  ln -s "$to" "$tree/link.json"; git -C "$tree" add -A
+  if run json-check; then bad "json-check passes with a link to $to"; else echo "json-check refuses: a link to $to"; fi
+  rm "$tree/link.json"
+done
+rm "$tree/broken.txt"
+# Good files with hard names pass, and each is read.
+printf '{}' > "$tree/-h.json"; printf '[1.5e3, "é"]' > "$tree/a b.json"; printf 0 > "$tree/$(printf 'a\nb').json"; git -C "$tree" add -A
+passes json-check
+[ "$(grep -c 'json OK: ' "$tmp/out")" -eq "$(($(git ls-files '*.json' | wc -l) + 3))" ] || bad "json-check does not read every file with a hard name"
+# Nothing to check, or nothing to check it with, is not a pass.
+git -C "$tree" rm -q --cached -- ':(icase)*.json'
+if run json-check || ! grep -q 'no tracked JSON' "$tmp/out"; then bad "json-check passes with no tracked JSON file"; else echo "json-check refuses: no tracked JSON file"; fi
+git -C "$tree" clean -fdq && git -C "$tree" checkout -q HEAD -- '*.json'
+mkdir "$tmp/bin"; for t in sh git mktemp rm; do ln -s "$(command -v "$t")" "$tmp/bin/$t"; done
+if (cd "$tree" && PATH="$tmp/bin" sh scripts/json_check.sh) > "$tmp/out" 2>&1 || ! grep -q 'node is not installed' "$tmp/out"
+then bad "json-check does not say that node is missing"; else echo "json-check refuses: a machine without node"; fi
 
 passes contract-shapes
 planted contract-shapes 'not in Σ entity_types' "an entity type the vocabulary does not have" contracts/lesson-demos.yaml 's/^entity: {type: json/&x/'
 planted contract-shapes 'violates shape' "a contract kind the shape does not allow" contracts/harness-hook.yaml 's/^  kind: pattern/  kind: other/'
 planted contract-shapes 'differs from a fresh extraction' "contracts.nt edited by hand" contracts/contracts.nt '$a # edited'
-
-# Two checks are off, each with its reason in .pmat.yaml. A third needs a change here too.
-off=$(grep -B1 "enabled: false" .pmat.yaml | sed -n "s|^ *\(cb-[0-9]*\):$|\1|p" | sort | tr "\n" " ")
-[ "$off" = "cb-1700 cb-1701 " ] && [ "$(grep -c "enabled:" .pmat.yaml)" -eq 2 ] || bad ".pmat.yaml switches off [$off], expected cb-1700 and cb-1701"
 
 passes comply
 planted comply '✗ CB-1308: ' "a contract with no falsification test" contracts/harness-hook.yaml '/^falsification_tests:/,$d'

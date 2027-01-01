@@ -29,9 +29,9 @@ make gate     # fmt, lint, test, contract
 
 A pull request must also pass these, each a step of its own in the CI job `gate`:
 
-- `make json-check`: every tracked JSON file is one JSON document.
+- `make json-check`: every tracked JSON file is one strict JSON document (`node`).
 - `make contract-shapes`: the contracts keep to their vocabulary and SHACL shapes (`pv`).
-- `make test-ci-checks`: each of these checks fails on a planted fault (`pv`, `jq`, `pmat`).
+- `make test-ci-checks`: each of these checks fails on a planted fault (`node`, `pv`, `pmat`).
 - `make comply`: the repo checks of `pmat`. Two of them are off; `.pmat.yaml` says which and why.
 
 ## Data
