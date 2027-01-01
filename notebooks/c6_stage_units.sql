@@ -5,6 +5,6 @@
 -- COMMAND ----------
 
 SELECT order_date, SUM(amount) AS total_amount
-FROM sales.orders
+FROM harness_sales.orders
 GROUP BY order_date
 ORDER BY order_date;

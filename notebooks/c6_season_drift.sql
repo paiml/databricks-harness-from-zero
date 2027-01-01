@@ -1,5 +1,5 @@
 -- Databricks notebook source
--- W8: season-by-season drift on soccer_lab.match_clean against a fixed reference.
+-- W8: season-by-season drift on harness_soccer.match_clean against a fixed reference.
 -- Reference: season_idx 0 (2008/2009), held fixed for every season.
 -- Columns: matches, mean goals per match, draw share, and each delta against the reference.
 
@@ -10,7 +10,7 @@ WITH per_season AS (
          COUNT(*) AS matches,
          AVG(home_team_goal + away_team_goal) AS mean_goals,
          AVG(CASE WHEN home_team_goal = away_team_goal THEN 1.0 ELSE 0.0 END) AS draw_share
-  FROM soccer_lab.match_clean
+  FROM harness_soccer.match_clean
   GROUP BY season_idx
 ),
 reference AS (

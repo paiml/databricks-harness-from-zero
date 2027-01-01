@@ -9,12 +9,12 @@ trap 'rm -rf "${tmp:?}"' EXIT
 guide=docs/c6/RUN-ON-DATABRICKS.md
 command -v duckdb >/dev/null 2>&1 || { echo "FAIL: duckdb is not installed"; exit 1; }
 
-# sales.orders, built by RUNNING the setup notebook with its Volume path swapped for the fixture.
-sed -e "s|read_files('/Volumes/workspace/sales/raw/orders.csv', format => 'csv', header => true)|read_csv('fixtures/orders.csv', header=true)|" \
+# harness_sales.orders, built by RUNNING the setup notebook with its Volume path swapped for the fixture.
+sed -e "s|read_files('/Volumes/workspace/harness_sales/raw/orders.csv', format => 'csv', header => true)|read_csv('fixtures/orders.csv', header=true)|" \
     -e '/CREATE VOLUME/d' notebooks/c6_setup_orders.sql > "$tmp/setup.sql"
 duckdb "$tmp/orders.duckdb" -bail < "$tmp/setup.sql" >/dev/null 2>"$tmp/err" || bad "setup SQL did not run: $(head -n 1 "$tmp/err")"
-got=$(duckdb "$tmp/orders.duckdb" -csv -noheader -c "SELECT count(*), sum(amount) FROM sales.orders;")
-[ "$got" = "12,113.00" ] || bad "sales.orders holds [$got], expected 12 rows and 113.00"
+got=$(duckdb "$tmp/orders.duckdb" -csv -noheader -c "SELECT count(*), sum(amount) FROM harness_sales.orders;")
+[ "$got" = "12,113.00" ] || bad "harness_sales.orders holds [$got], expected 12 rows and 113.00"
 for f in src/sql/daily_totals.sql notebooks/c6_stage_units.sql; do
   duckdb "$tmp/orders.duckdb" -bail -csv < "$f" > "$tmp/out.csv" 2>"$tmp/err" || bad "$f raised $(head -n 1 "$tmp/err")"
   diff tests/c6/daily_totals_expected.csv "$tmp/out.csv" >/dev/null || bad "$f differs from tests/c6/daily_totals_expected.csv"
@@ -44,16 +44,16 @@ sh tests/sh/test-c6-schemas.sh > "$tmp/schemas" || bad "$(cat "$tmp/schemas")"
 
 # Grants and secret: the notebooks run these statements and no others, letter for letter.
 code() { grep -vE '^ *(--|$)' "$1"; }
-[ "$(code notebooks/c6_grants.sql)" = 'GRANT SELECT ON TABLE sales.orders TO `account users`;
-SHOW GRANTS ON TABLE sales.orders;
-REVOKE SELECT ON TABLE sales.orders FROM `account users`;' ] || bad "c6_grants.sql must grant SELECT on sales.orders, show it, take it back, and nothing else"
+[ "$(code notebooks/c6_grants.sql)" = 'GRANT SELECT ON TABLE harness_sales.orders TO `account users`;
+SHOW GRANTS ON TABLE harness_sales.orders;
+REVOKE SELECT ON TABLE harness_sales.orders FROM `account users`;' ] || bad "c6_grants.sql must grant SELECT on harness_sales.orders, show it, take it back, and nothing else"
 [ "$(code notebooks/c6_secret_redaction.sql)" = "SELECT secret('harness-demo', 'demo-key') AS demo_key;" ] \
   || bad "c6_secret_redaction.sql must read one key by name and nothing else"
 grep -nE '^ *-- MAGIC' notebooks/c6_grants.sql notebooks/c6_secret_redaction.sql && bad "a MAGIC line is a cell Databricks runs; these two demos have none"
 grep -qiE 'put-secret|string-value|dapi[0-9a-f]' notebooks/c6_secret_redaction.sql && bad "c6_secret_redaction.sql holds a value or sets one"
 
 # The setup makes the volume the guide uploads to. The comment block is a cell of its own on Databricks, so no text counts cells.
-grep -qxF 'CREATE VOLUME IF NOT EXISTS workspace.sales.raw;' notebooks/c6_setup_orders.sql || bad "c6_setup_orders.sql does not make workspace.sales.raw"
+grep -qxF 'CREATE VOLUME IF NOT EXISTS workspace.harness_sales.raw;' notebooks/c6_setup_orders.sql || bad "c6_setup_orders.sql does not make workspace.harness_sales.raw"
 grep -niE 'cells? [0-9]' notebooks/*.sql src/sql/*.sql "$guide" && bad "name a cell by what it does, not by its number"
 
 # Notebook headers, and the guide: one section per demo, and it says what has not been run.
@@ -69,6 +69,25 @@ done
 n=$(sed -n "s/^gate: *//p" Makefile | wc -w)
 [ "$n" -eq 5 ] || bad "make gate has $n checks, the guide says five"
 sed -n "/^  dev:/,/^  prod:/p" databricks.yml | grep -Eq "^ *default: true *( #.*)?$" || bad "databricks.yml does not make dev the default target"
+
+# 1.1.3 on camera: the commands of the guide, run with a stand-in that prints a user name where the real command does.
+mkdir "$tmp/bin"
+cat > "$tmp/bin/databricks" <<'STUB'
+#!/bin/sh
+root=/Workspace/Users/someone@example.com/.bundle/databricks_harness_from_zero/dev
+case "$*" in
+  'bundle validate -t dev') printf '%s\n' 'Name: databricks_harness_from_zero' 'Target: dev' 'Workspace:' '  User: someone@example.com' "  Path: $root" '' 'Validation OK!' ;;
+  'bundle summary -t dev -o json') printf '    "%s": "%s",\n' file_path "$root/files" root_path "$root" state_path "$root/state" ;;
+  *) exit 9 ;;
+esac
+STUB
+chmod +x "$tmp/bin/databricks"
+sed -n '/^### 1.1.3 /,/^### 1.2.3 /p' "$guide" | grep '^databricks bundle' | grep -v '^databricks bundle deploy -t dev -o json$' > "$tmp/shown"
+got=$(PATH="$tmp/bin:$PATH" sh "$tmp/shown" 2>&1)
+[ "$got" = 'Name: databricks_harness_from_zero
+Target: dev
+Validation OK!
+.bundle/databricks_harness_from_zero/dev"' ] || bad "1.1.3 would show [$got]"
 
 if [ "$fail" -ne 0 ]; then
   echo "c6 demos: $fail failure(s)"

@@ -28,6 +28,6 @@ Reproduce:
 Check: md5sum fixtures/match.csv = b16b7dc062689c8e4e0b3f9edced29ef
 
 Planted row: fixtures/match.csv does NOT contain a negative-goal row. The table
-soccer_lab.match_planted is made in the setup SQL (notebooks/c6_setup_soccer_lab.sql) by
-adding ONE row with home_team_goal = -1 to soccer_lab.match_clean. The planted row exists
+harness_soccer.match_planted is made in the setup SQL (notebooks/c6_setup_soccer.sql) by
+adding ONE row with home_team_goal = -1 to harness_soccer.match_clean. The planted row exists
 only in that table, so the W5 expectation fails on it and passes on the clean table.

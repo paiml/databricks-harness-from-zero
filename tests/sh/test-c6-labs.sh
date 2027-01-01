@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests for the C6 lab 2 and lab 3 checks, the W5 expectation pair, the soccer fixture and the notebook headers.
-# The duckdb database is built by RUNNING notebooks/c6_setup_soccer_lab.sql, with its read_files call swapped
+# The duckdb database is built by RUNNING notebooks/c6_setup_soccer.sql, with its read_files call swapped
 # for duckdb read_csv on fixtures/match.csv. Run from the repo root.
 set -u
 fail=0
@@ -28,7 +28,7 @@ out=$(sh scripts/c6_sql_check.sh "c6 lab 2" lab/c6/lab2/starter/heldout.sql test
 if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'columns are \[\]'; then
   fail=$((fail + 1)); echo "FAIL: lab 2 starter exit $rc, expected non-zero naming empty columns"
 fi
-printf '%s\n' 'SELECT season_idx FROM soccer_lab.match_clean WHERE season_idx>0 GROUP BY 1 ORDER BY 1;' > "$tmp/wrong2.sql"
+printf '%s\n' 'SELECT season_idx FROM harness_soccer.match_clean WHERE season_idx>0 GROUP BY 1 ORDER BY 1;' > "$tmp/wrong2.sql"
 out=$(sh scripts/c6_sql_check.sh "c6 lab 2" "$tmp/wrong2.sql" tests/c6/lab2_expected.csv 2>&1); rc=$?
 if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'columns are \[season_idx\]'; then
   fail=$((fail + 1)); echo "FAIL: lab 2 wrong query accepted, exit $rc: $out"
@@ -48,7 +48,7 @@ out=$(sh scripts/c6_sql_check.sh "c6 lab 3" lab/c6/lab3/starter/season_drift.sql
 if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'columns are \[\]'; then
   fail=$((fail + 1)); echo "FAIL: lab 3 starter exit $rc, expected non-zero naming empty columns"
 fi
-printf '%s\n' 'SELECT season_idx FROM soccer_lab.match_clean GROUP BY 1 ORDER BY 1;' > "$tmp/wrong3.sql"
+printf '%s\n' 'SELECT season_idx FROM harness_soccer.match_clean GROUP BY 1 ORDER BY 1;' > "$tmp/wrong3.sql"
 out=$(sh scripts/c6_sql_check.sh "c6 lab 3" "$tmp/wrong3.sql" tests/c6/lab3_expected.csv 2>&1); rc=$?
 if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'columns are \[season_idx\]'; then
   fail=$((fail + 1)); echo "FAIL: lab 3 wrong query accepted, exit $rc: $out"
@@ -69,8 +69,8 @@ fi
 
 # Setup SQL, run for real in duckdb: read_files on the Volume path becomes read_csv on the fixture, the Volume DDL is dropped.
 setup_db() { # $1 = database file
-  sed -e "s|read_files('/Volumes/workspace/soccer_lab/raw/match.csv', format => 'csv', header => true)|read_csv('fixtures/match.csv', header=true)|" \
-      -e '/CREATE VOLUME/d' notebooks/c6_setup_soccer_lab.sql > "$tmp/setup.sql"
+  sed -e "s|read_files('/Volumes/workspace/harness_soccer/raw/match.csv', format => 'csv', header => true)|read_csv('fixtures/match.csv', header=true)|" \
+      -e '/CREATE VOLUME/d' notebooks/c6_setup_soccer.sql > "$tmp/setup.sql"
   duckdb "$1" -bail < "$tmp/setup.sql" >/dev/null 2>"$tmp/setup.err"
 }
 setup_db "$tmp/planted.duckdb"; rc=$?
@@ -78,7 +78,7 @@ if [ "$rc" -ne 0 ]; then
   fail=$((fail + 1)); echo "FAIL: setup SQL did not run in duckdb: $(head -n 1 "$tmp/setup.err")"
 fi
 setup_db "$tmp/clean.duckdb"
-duckdb "$tmp/clean.duckdb" -bail -c "CREATE OR REPLACE TABLE soccer_lab.match_planted AS SELECT * FROM soccer_lab.match_clean;" >/dev/null 2>&1
+duckdb "$tmp/clean.duckdb" -bail -c "CREATE OR REPLACE TABLE harness_soccer.match_planted AS SELECT * FROM harness_soccer.match_clean;" >/dev/null 2>&1
 
 # W5: the two-cell file exits 0 on the clean table (planted table replaced by a copy of the clean one) and fails on the planted row.
 { printf '%s\n' "$macro"; cat src/sql/gate_expectations.sql; } > "$tmp/w5.sql"
@@ -92,7 +92,7 @@ if [ "$rc" -eq 0 ] || ! grep -qF 'Invalid Input Error: negative goals' "$tmp/w5p
 fi
 
 # Notebook headers: each file starts with the Databricks source line.
-for f in notebooks/c6_setup_soccer_lab.sql notebooks/c6_heldout.sql notebooks/c6_season_drift.sql src/sql/gate_expectations.sql; do
+for f in notebooks/c6_setup_soccer.sql notebooks/c6_heldout.sql notebooks/c6_season_drift.sql src/sql/gate_expectations.sql; do
   if [ "$(head -n 1 "$f")" != "-- Databricks notebook source" ]; then
     fail=$((fail + 1)); echo "FAIL: $f first line is not the Databricks notebook header"
   fi

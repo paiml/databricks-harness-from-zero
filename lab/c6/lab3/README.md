@@ -8,13 +8,13 @@ Comparing each season to the one before it hides slow change.
 
 ## Data
 
-`soccer_lab.match_clean` is the synthetic match table from `fixtures/match.csv`
+`harness_soccer.match_clean` is the synthetic match table from `fixtures/match.csv`
 (see `fixtures/NOTICE`). The reference is `season_idx` 0 (2008/2009).
 
 ## Steps
 
 1. Copy the starter: `cp lab/c6/lab3/starter/season_drift.sql season_drift.sql`.
-2. Write one SELECT over `soccer_lab.match_clean` that returns one row per
+2. Write one SELECT over `harness_soccer.match_clean` that returns one row per
    season (0 to 3), ordered by season. The columns, in this order, are:
    `season_idx, matches, mean_goals, goals_delta_vs_2008, draw_share, draw_delta_vs_2008`.
    `matches` is the match count. `mean_goals` is the mean of home plus away

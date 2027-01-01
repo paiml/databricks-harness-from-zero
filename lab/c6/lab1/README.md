@@ -4,7 +4,7 @@
 
 Pick one stage of the pipeline and write its harness map: what it may use, what it reads, what checks it lacks, and what it records.
 
-The stage is `src/sql/daily_totals.sql`. It reads the repo's sandbox table `sales.orders` (fixture `fixtures/orders.csv`, CC0) and writes one row per day.
+The stage is `src/sql/daily_totals.sql`. It reads the repo's sandbox table `harness_sales.orders` (fixture `fixtures/orders.csv`, CC0) and writes one row per day.
 
 ## Steps
 
@@ -23,7 +23,7 @@ The stage is `src/sql/daily_totals.sql`. It reads the repo's sandbox table `sale
 make c6-lab1-check
 ```
 
-This runs `sh scripts/c6_lab1_check.sh harness-map.md`. It checks that the file exists, names `src/sql/daily_totals.sql`, has a line naming `sales.orders`, and has at least 12 characters in each of the four rows. A cell shorter than 12 characters, such as `x`, does not pass. The check measures length only; it does not judge the content.
+This runs `sh scripts/c6_lab1_check.sh harness-map.md`. It checks that the file exists, names `src/sql/daily_totals.sql`, has a line naming `harness_sales.orders`, and has at least 12 characters in each of the four rows. A cell shorter than 12 characters, such as `x`, does not pass. The check measures length only; it does not judge the content.
 
 ## Expected output
 

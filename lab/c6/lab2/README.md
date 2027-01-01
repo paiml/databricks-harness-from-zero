@@ -8,14 +8,14 @@ always later than everything the prediction uses.
 
 ## Data
 
-`soccer_lab.match_clean` is the synthetic match table from `fixtures/match.csv`
+`harness_soccer.match_clean` is the synthetic match table from `fixtures/match.csv`
 (see `fixtures/NOTICE`). It has no date column. Use `season_idx` for time order:
 0 is 2008/2009, and the data runs to 3.
 
 ## Steps
 
 1. Copy the starter: `cp lab/c6/lab2/starter/heldout.sql heldout.sql`.
-2. Write one SELECT over `soccer_lab.match_clean` that returns one row per test
+2. Write one SELECT over `harness_soccer.match_clean` that returns one row per test
    season, from season 1 on, ordered by season. Season 0 has no prior season, so
    it must not appear. The columns, in this order, are:
    `test_season, matches, predictor_accuracy, baseline_accuracy, measure`.
