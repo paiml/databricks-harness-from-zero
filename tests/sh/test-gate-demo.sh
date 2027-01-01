@@ -3,6 +3,8 @@
 # tests/c6/gate_expected.txt. It runs make gate, so it cannot be part of make gate: `make test-ci-checks` runs it.
 # Needs the tag L01. A commit id is compared as <commit>, since git may shorten it to another length. The line in which git
 # says that it prepares the worktree is left out: some versions print it with the errors.
+# GATE_OUTPUT=FILE names what the first make gate of the lesson printed on this commit, with its exit code line. CI sets it,
+# so that the gate runs once there. Without it the gate runs here.
 #   sh tests/sh/test-gate-demo.sh --print   prints the output to store
 set -u
 guide=docs/c6/RUN-ON-DATABRICKS.md
@@ -15,10 +17,17 @@ trap 'exit 1' INT TERM
 # The worktree of the demo lands next to the copy, inside $tmp.
 git clone -q . "$tmp/repo" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$tmp/repo" || { echo "FAIL: could not copy the repo"; exit 1; }
 # The code block of the section, one command a line, each shown before it runs.
+gate='make -s gate; echo "exit code $?"'
+kept=${GATE_OUTPUT:-}
 sed -n '/^### 1\.1\.5 /,/^### 1\.2/p' "$guide" | sed -n '/^```/,/^```/{/^```/!p}' > "$tmp/commands"
 [ -s "$tmp/commands" ] || { echo "FAIL: section 1.1.5 of $guide has no commands"; exit 1; }
 while IFS= read -r c; do
-  printf "cat <<'SHOWN'\n\$ %s\nSHOWN\n%s\n" "$c" "$c"
+  run=$c
+  if [ -n "$kept" ] && [ "$c" = "$gate" ]; then
+    run='cat "$GATE_OUTPUT"'
+    kept=
+  fi
+  printf "cat <<'SHOWN'\n\$ %s\nSHOWN\n%s\n" "$c" "$run"
 done < "$tmp/commands" > "$tmp/run.sh"
 { echo "== 1.1.5"; (cd "$tmp/repo" && sh "$tmp/run.sh" < /dev/null 2> "$tmp/err"); } \
   | grep -v "^Preparing worktree" | sed -E 's/^(HEAD is now at )[0-9a-f]{7,40} /\1<commit> /' > "$tmp/printed"

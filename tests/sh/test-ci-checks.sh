@@ -25,6 +25,8 @@ workflow() {
   for t in json-check contract-shapes test-ci-checks comply; do
     grep -qxF "        run: make $t" "$w" || echo "gate.yml has no step that runs make $t"
   done
+  # The gate step keeps its output through a pipe: without pipefail a red gate would pass.
+  sed -n '/^      - name: make gate$/,/^      - /p' "$w" | sed '1d;$d' | cmp -s - "$tmp/gate-step" || echo "the gate step is not the one that stops on a red gate"
   grep -qE "continue-on-error|\|\|" "$w" && echo "gate.yml lets a step fail without failing the job"
   grep -qE "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w" && echo "gate.yml has a condition or another shell, so a step could be skipped"
   # With "|| true" in the recipe comply could not fail the step, nor report that. The command is not spelled out here:
@@ -37,6 +39,12 @@ workflow() {
 settings() {
   grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1701 and CB-1700 off, CB-1308 at L3"
 }
+cat > "$tmp/gate-step" <<'YAML'
+        run: |
+          set -o pipefail
+          make -s gate | tee "$RUNNER_TEMP/gate.txt"
+          echo "exit code 0" >> "$RUNNER_TEMP/gate.txt"
+YAML
 cat > "$tmp/settings" <<'YAML'
 comply:
   checks:
@@ -74,6 +82,22 @@ refused workflow "could be skipped" "if: false on a step" "$yml" "s/^\( *\)run: 
 refused workflow "could be skipped" "if: false on the job" "$yml" "s/^    runs-on:/    if: false\n&/"
 refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "s/^\( *\)run: make comply$/\1\"if\" : false\n&/"
 refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
+refused workflow "stops on a red gate" "a gate step without pipefail" "$yml" "/set -o pipefail/d"
+refused workflow "stops on a red gate" "a gate step that runs true" "$yml" "s/make -s gate/true/"
+# Lesson 1.1.5 with a kept gate output: the stored one passes, and each wrong one fails.
+sed -n '/^\$ make -s gate/,/^exit code/p' tests/c6/gate_expected.txt | sed '1d;/^exit code/q' > "$tmp/kept"
+demo() { GATE_OUTPUT=$tmp/kept-now sh tests/sh/test-gate-demo.sh > "$tmp/out" 2>&1; }
+# kept NAME SED: with the kept output edited, the lesson test must fail.
+kept() {
+  sed "$2" "$tmp/kept" > "$tmp/kept-now"
+  cmp -s "$tmp/kept" "$tmp/kept-now" && bad "$1: the fault was not planted"
+  if demo; then bad "the 1.1.5 test passes with $1"; elif grep -q '^FAIL: demo 1.1.5 differs' "$tmp/out"; then echo "the 1.1.5 test refuses: $1"; else bad "the 1.1.5 test fails for another reason than $1"; fi
+}
+cp "$tmp/kept" "$tmp/kept-now"; demo || bad "the 1.1.5 test fails with the stored gate output: $(tail -n 3 "$tmp/out")"
+kept "a kept gate output with a line less" '/^lint OK$/d'
+kept "a kept gate output with another exit code" 's/^exit code 0$/exit code 2/'
+kept "a kept gate output with no exit code" '$d'
+kept "an empty gate output" 'd'
 refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
 refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
 refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"
