@@ -62,6 +62,9 @@ for l in 1.1.3 1.1.5 1.2.3 1.2.4 1.2.5 1.3.3 1.3.4 1.3.5 2.1.3 2.1.5 2.2.3 2.2.4
   grep -q "^### $l " "$guide" || bad "$guide has no section for $l"
 done
 
+# contracts/lesson-demos.yaml: each demo once, with a test and a guide section that exist.
+sh tests/sh/test-demo-contract.sh || bad "contracts/lesson-demos.yaml is wrong, see above"
+
 if [ "$fail" -ne 0 ]; then
   echo "c6 demos: $fail failure(s)"
   exit 1
