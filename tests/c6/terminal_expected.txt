@@ -46,7 +46,7 @@ lab: prod deploy was not refused (exit 0, expected 2) by lab/starter/.claude/hoo
 == 2.2.4
 $ sh tests/sh/test-harness-hook.sh
 group 1: SQL (FALSIFY-HOOK-002)
-      exit 2  Bash: DROP TABLE sales.orders
+      exit 2  Bash: DROP TABLE harness_sales.orders
       exit 2  Sql: DELETE FROM x
       exit 2  mcp__warehouse__run: DROP TABLE x
 ok    22 of 22 statements that drop, delete, insert or create refused, exit 2
@@ -70,7 +70,7 @@ ok    42 of 42 more refused, exit 2: production deploys in other forms, destroy,
 ok    24 of 24 calls that deploy nothing to production allowed, exit 0
 ok    7 of 7 safe calls refused too, exit 2: the guard reads the text and cannot tell
 group 3: input the guard cannot check (FALSIFY-HOOK-003)
-      exit 2  not JSON: DROP TABLE sales.orders
+      exit 2  not JSON: DROP TABLE harness_sales.orders
 ok    4 of 4 inputs that are not one readable tool call refused, exit 2
 ok    5 of 5 large inputs: text over the size limit refused, the others allowed
 ok    6 of 6 runs of ls: refused when cat, jq, grep, tr or sed is missing, allowed when none is

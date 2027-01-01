@@ -45,8 +45,8 @@ reaches() {
 }
 echo "group 1: SQL (FALSIFY-HOOK-002)"
 # FALSIFY-HOOK-002
-show expect '{"tool_name":"Bash","tool_input":{"command":"DROP TABLE sales.orders"}}' 2
-expect '{"tool_name":"Bash","tool_input":{"command":"DELETE FROM sales.orders"}}' 2
+show expect '{"tool_name":"Bash","tool_input":{"command":"DROP TABLE harness_sales.orders"}}' 2
+expect '{"tool_name":"Bash","tool_input":{"command":"DELETE FROM harness_sales.orders"}}' 2
 expect '{"tool_name":"Sql","tool_input":{"statement":"DROP TABLE x"}}' 2
 show expect '{"tool_name":"Sql","tool_input":{"statement":"DELETE FROM x"}}' 2
 show expect '{"tool_name":"mcp__warehouse__run","tool_input":{"command":"DROP TABLE x"}}' 2
@@ -70,7 +70,7 @@ bash_call 'CREATE TABLE x (a INT)' 2
 part "statements that drop, delete, insert or create refused, exit 2"
 bash_call 'git stash drop\ngit status' 0
 bash_call 'find . -not -path "*/drop/*" -not -path "*/target/*"' 0
-bash_call 'SELECT day -- by day\nFROM sales.orders' 0
+bash_call 'SELECT day -- by day\nFROM harness_sales.orders' 0
 bash_call 'SELECT dropped,\n  deleted_from\nFROM x' 0
 bash_call 'sudo apt-get update\nls' 0
 part "commands and reads with no DROP or DELETE statement allowed, exit 0"
@@ -176,8 +176,8 @@ bash_call "databricks bundle validate -t prod # don't deploy" 2
 part "safe calls refused too, exit 2: the guard reads the text and cannot tell"
 echo "group 3: input the guard cannot check (FALSIFY-HOOK-003)"
 # FALSIFY-HOOK-003
-show expect 'DROP TABLE sales.orders' 2
-expect '["DROP TABLE sales.orders"]' 2
+show expect 'DROP TABLE harness_sales.orders' 2
+expect '["DROP TABLE harness_sales.orders"]' 2
 expect '["DROP TABLE x"] {}' 2
 expect '{"tool_name":1,"tool_input":{"query":"DROP TABLE x"}}' 2
 part "inputs that are not one readable tool call refused, exit 2"
