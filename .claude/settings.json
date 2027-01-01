@@ -23,6 +23,15 @@
             "command": "sh .claude/hooks/pre_tool_use_guard.sh"
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*sql.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh .claude/hooks/pre_tool_use_guard.sh"
+          }
+        ]
       }
     ]
   }
